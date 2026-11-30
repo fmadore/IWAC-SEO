@@ -22,7 +22,8 @@ final class CitationFactory implements FactoryInterface
         // The panel shares the citation kill-switch with the Highwire/DC meta
         // tags — through the same SettingsGate, so there is one definition of
         // "on" rather than a copy that has to be kept in sync by hand.
-        $enabled = $container->get(SettingsGate::class)->isOn('iwac_seo_citation_meta', true);
+        $settings = $container->get(SettingsGate::class);
+        $enabled = $settings->isOn('iwac_seo_citation_meta', true);
 
         return new Citation(
             $container->get(CitationData::class),
@@ -34,6 +35,8 @@ final class CitationFactory implements FactoryInterface
             $enabled,
             $container->get(PageCitationData::class),
             $container->get(PageSeoStore::class),
+            // The same switch the unAPI controller and discovery link read.
+            $settings->isOn('iwac_seo_unapi', true),
         );
     }
 }

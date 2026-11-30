@@ -3,6 +3,16 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
+## 1.7.0 — 2026-11-30
+
+From the end-of-November 2026 audit.
+
+- A page citation's BibTeX key and CSL-JSON `id` are now `iwac-page-{id}` (`iwac-page-80`), and its download is named after them. They used to be the page's slug, which the French and English versions of an exhibit can share, so a bibliography holding both, as for *Intégrisme en Côte d'Ivoire*, had one key twice. BibTeX files downloaded before this change keep the old key.
+- The Zotero RDF served through unAPI reads in the language of the site named in the item URL, as the BibTeX, RIS and CSL-JSON downloads already did. Before, both sites served the same record, with whichever abstract came first (the French one on item 2231) and the English collection name.
+- The large-image preview hint no longer overwrites a robots tag that the theme or another module wrote first. Their directives are kept (`noindex` still wins over `index`), and the hint is left out when they keep the page out of the index or set their own image-preview size.
+- The citation panel's download and Zotero RDF links use the pinned public origin (`IWAC_SEO_PUBLIC_ORIGIN`) instead of the host the request reached, as the head's discovery links already did. With unAPI switched off, the panel no longer offers a Zotero RDF link to an endpoint that answers 404.
+- The live SEO monitor checks that each sentinel links its French and English versions at the expected URLs. Before, it only checked reciprocity between links a page already had, so a page that lost every `hreflang` passed.
+
 ## 1.6.3 — 2026-11-24
 
 The collection's name in italics on a cited page.

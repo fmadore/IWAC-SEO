@@ -48,7 +48,7 @@ final class CitationExport
 
     /**
      * Download filename stem — the accession id (Cote) if present, else the
-     * record's key (a site page's slug), else item-<id>.
+     * record's key (a site page's iwac-page-<id>), else item-<id>.
      */
     public function filename(CitationRecord $record, string $format): string
     {

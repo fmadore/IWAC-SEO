@@ -76,13 +76,13 @@ final class PageCitationTest extends TestCase
         self::assertSame('“About.” <em>Islam West Africa Collection</em>. 2024.', (new CitationFormatter())->format($record, 'chicago'));
     }
 
-    public function testExportsTypeThePageAsAWebPageNamedByItsSlug(): void
+    public function testExportsTypeThePageAsAWebPageNamedByItsId(): void
     {
         $export = new CitationExport();
         $record = $this->english();
 
         $bibtex = $export->serialize($record, 'bibtex');
-        self::assertStringStartsWith('@online{hajj-bf,', (string) $bibtex);
+        self::assertStringStartsWith('@online{iwac-page-10,', (string) $bibtex);
         self::assertStringContainsString('organization = {Islam West Africa Collection}', (string) $bibtex);
         self::assertStringContainsString('url          = {' . self::URL_EN . '}', (string) $bibtex);
 
@@ -93,14 +93,14 @@ final class PageCitationTest extends TestCase
         self::assertStringNotContainsString('AN  -', $ris); // a page has no accession number
 
         $csl = json_decode((string) $export->serialize($record, 'csljson'), true, 512, JSON_THROW_ON_ERROR)[0];
-        self::assertSame('hajj-bf', $csl['id']);
+        self::assertSame('iwac-page-10', $csl['id']);
         self::assertSame('webpage', $csl['type']);
         self::assertSame('Islam West Africa Collection', $csl['container-title']);
         self::assertSame([[2022, 10, 6]], $csl['issued']['date-parts']);
         self::assertArrayNotHasKey('call-number', $csl);
 
-        self::assertSame('hajj-bf.bib', $export->filename($record, 'bibtex'));
-        self::assertSame('hajj-bf.json', $export->filename($record, 'csljson'));
+        self::assertSame('iwac-page-10.bib', $export->filename($record, 'bibtex'));
+        self::assertSame('iwac-page-10.json', $export->filename($record, 'csljson'));
     }
 
     public function testTheKeyTravelsThroughTheThemeFacingArray(): void
@@ -108,8 +108,8 @@ final class PageCitationTest extends TestCase
         $array = $this->english()->toArray();
         self::assertSame('webpage', $array['kind']);
         self::assertSame('webpage', $array['cslType']);
-        self::assertSame('hajj-bf', $array['key']);
-        self::assertSame('hajj-bf', CitationRecord::fromArray($array)->key);
+        self::assertSame('iwac-page-10', $array['key']);
+        self::assertSame('iwac-page-10', CitationRecord::fromArray($array)->key);
     }
 
     public function testAPageWithoutAWebsiteNameIsReportedIncomplete(): void
@@ -161,7 +161,7 @@ final class PageCitationTest extends TestCase
             publisher: 'Leibniz-Zentrum Moderner Orient',
             url: self::URL_EN,
             language: 'en',
-            key: 'hajj-bf',
+            key: 'iwac-page-10',
         );
     }
 
@@ -177,7 +177,7 @@ final class PageCitationTest extends TestCase
             publisher: 'Leibniz-Zentrum Moderner Orient',
             url: self::URL_FR,
             language: 'fr',
-            key: 'hadj-bf',
+            key: 'iwac-page-11',
         );
     }
 

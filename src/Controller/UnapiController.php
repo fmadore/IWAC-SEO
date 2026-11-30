@@ -6,12 +6,15 @@ namespace IwacSeo\Controller;
 use IwacSeo\Controller\Concern\SendsResponses;
 use IwacSeo\Service\ResourceUrl;
 use IwacSeo\Service\SettingsGate;
+use IwacSeo\Service\SiteResolver;
 use IwacSeo\Service\UrlPolicy;
+use IwacSeo\Service\ViewLocale;
 use IwacSeo\Service\ZoteroRdf;
 use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Omeka\Api\Manager as ApiManager;
 use Omeka\Api\Representation\ItemRepresentation;
+use Omeka\Settings\SiteSettings;
 
 /**
  * unAPI endpoint (/unapi) — serves IWAC primary-source items as Zotero RDF.
@@ -29,6 +32,10 @@ use Omeka\Api\Representation\ItemRepresentation;
  * The RDF and both format lists carry an ETag and may be cached for five
  * minutes; the RDF also carries the item's last change as Last-Modified.
  *
+ * The RDF reads in the language of the site the id names (`/s/{slug}/item/…`),
+ * as the /cite downloads read in their `?site=`'s: an English page must not
+ * hand Zotero the French abstract.
+ *
  * @see \IwacSeo\Service\ZoteroRdf
  */
 class UnapiController extends AbstractActionController
@@ -42,6 +49,8 @@ class UnapiController extends AbstractActionController
         private readonly ZoteroRdf $zoteroRdf,
         private readonly ApiManager $api,
         private readonly SettingsGate $settings,
+        private readonly SiteResolver $siteResolver,
+        private readonly SiteSettings $siteSettings,
     ) {
     }
 
@@ -72,7 +81,7 @@ class UnapiController extends AbstractActionController
             return $this->status(406);
         }
 
-        $rdf = $this->zoteroRdf->render($item, $id);
+        $rdf = $this->zoteroRdf->render($item, $id, $this->locale($id));
         if ($rdf === null) {
             return $this->status(404);
         }
@@ -107,6 +116,17 @@ class UnapiController extends AbstractActionController
             return null;
         }
         return $this->zoteroRdf->isEligible(ResourceUrl::classId($item)) ? $item : null;
+    }
+
+    /**
+     * The language of the site an id names, else the default site's — the
+     * download controller's rule, read from the URL rather than `?site=`.
+     */
+    private function locale(string $id): ?string
+    {
+        $site = preg_match('~/s/([^/?#]+)/item/[0-9]+~', $id, $m) ? $this->siteResolver->publicSite(rawurldecode($m[1])) : null;
+        $site ??= $this->siteResolver->defaultSite();
+        return $site !== null ? ViewLocale::forSite($this->siteSettings, $this->settings, $site) : null;
     }
 
     private function formats(int $status): Response

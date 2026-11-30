@@ -60,7 +60,7 @@ final class PageCitationControllerTest extends TestCase
         self::assertSame('Leibniz-Zentrum Moderner Orient', $csl['publisher']);
         self::assertSame('https://islam.zmo.de/s/westafrica/page/hajj-bf', $csl['URL']);
         self::assertSame('en', $csl['language']);
-        self::assertStringContainsString('filename="hajj-bf.json"', (string) $response->getHeaders()->get('Content-Disposition')?->getFieldValue());
+        self::assertStringContainsString('filename="iwac-page-10.json"', (string) $response->getHeaders()->get('Content-Disposition')?->getFieldValue());
     }
 
     public function testTheFrenchPageReadsTheEditorsFieldsInFrench(): void
@@ -90,7 +90,32 @@ final class PageCitationControllerTest extends TestCase
         $ris = $this->download(10, 'ris');
         self::assertStringStartsWith('TY  - ELEC', $ris->getContent());
         self::assertStringStartsWith('application/x-research-info-systems', (string) $ris->getHeaders()->get('Content-Type')?->getFieldValue());
-        self::assertStringStartsWith('@online{hajj-bf,', $this->download(10, 'bibtex')->getContent());
+        self::assertStringStartsWith('@online{iwac-page-10,', $this->download(10, 'bibtex')->getContent());
+    }
+
+    /**
+     * The French and English versions of an exhibit may share a slug; a
+     * bibliography holding both must still get two distinct keys.
+     */
+    public function testTwoPagesSharingASlugOnTwoSitesGetDistinctKeys(): void
+    {
+        $config = require dirname(__DIR__, 2) . '/config/module.config.php';
+        $services = new ServiceManager();
+        $services->setService('Config', $config);
+        $data = (new PageCitationDataFactory())($services, PageCitationData::class);
+        $french = $this->page(80, 'integrisme-cote-d-ivoire', 'Intégrisme en Côte d’Ivoire', $this->site(1, 'afrique_ouest', true), true, true);
+        $english = $this->page(77, 'integrisme-cote-d-ivoire', 'Fundamentalism in Côte d’Ivoire', $this->site(2, 'westafrica', true), true, true);
+
+        $export = new CitationExport();
+        $keys = [];
+        foreach ([[$french, 'fr'], [$english, 'en']] as [$page, $locale]) {
+            $record = $data->build($page, 'https://islam.zmo.de/s/x/page/integrisme-cote-d-ivoire', $locale);
+            $csl = json_decode((string) $export->serialize($record, 'csljson'), true, 512, JSON_THROW_ON_ERROR)[0];
+            $bibtex = (string) $export->serialize($record, 'bibtex');
+            self::assertStringStartsWith('@online{' . $csl['id'] . ',', $bibtex, 'BibTeX and CSL-JSON name the entry alike');
+            $keys[] = $csl['id'];
+        }
+        self::assertSame(['iwac-page-80', 'iwac-page-77'], $keys);
     }
 
     public function testAPageCitationDatesFromThePagesOwnChange(): void
@@ -168,7 +193,7 @@ final class PageCitationControllerTest extends TestCase
         $model = $helper($pages[11]);
         self::assertNotNull($model);
         self::assertSame('webpage', $model['record']['kind']);
-        self::assertSame('hadj-bf', $model['record']['key']);
+        self::assertSame('iwac-page-11', $model['record']['key']);
         self::assertSame('chicago', $model['defaultStyle']);
         self::assertStringContainsString('6 octobre 2022', $model['styles']['chicago']['html']);
         self::assertStringContainsString('https://islam.zmo.de/s/afrique_ouest/page/hadj-bf', $model['styles']['apa']['html']);

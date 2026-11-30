@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace IwacSeo\Service;
 
 use Laminas\View\Renderer\PhpRenderer;
+use Omeka\Api\Representation\SiteRepresentation;
+use Omeka\Settings\SiteSettings;
 
 /**
  * Resolves the language of the page being rendered.
@@ -50,6 +52,21 @@ final class ViewLocale
     public static function forCitation(PhpRenderer $view): string
     {
         return self::narrow(self::resolve($view));
+    }
+
+    /**
+     * A site's own locale setting, else the installation's, narrowed for
+     * citations — what that site's translator uses, so a file fetched outside
+     * any page (a download, the unAPI RDF) reads in the language of the page
+     * it came from.
+     */
+    public static function forSite(SiteSettings $siteSettings, SettingsGate $settings, SiteRepresentation $site): string
+    {
+        $locale = $siteSettings->get('locale', null, $site->id());
+        if (!is_string($locale) || $locale === '') {
+            $locale = $settings->text('locale');
+        }
+        return self::narrow($locale);
     }
 
     /** Any locale ("fr", "fr_FR", "en-GB") narrowed to French or English. */

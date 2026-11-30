@@ -85,8 +85,9 @@ This is a sentinel monitor, not a complete crawl of the archive.
 
 The independent live-HTML job can be enabled with `LIVE_SEO_ENABLED=true`, without
 Google credentials. It checks response redirects, canonical uniqueness, descriptions,
-HTML/HTTP noindex directives, JSON-LD syntax and reciprocity between sampled hreflang
-pages. Enable it after deploying 1.1. Run it locally with
+HTML/HTTP noindex directives, JSON-LD syntax, each sentinel's French and English
+hreflang links (derived from its record URL, or an entry's `alternates` map) and
+reciprocity between sampled hreflang pages. Enable it after deploying 1.1. Run it locally with
 `python3 .github/scripts/live-seo.py`; results go to `live-seo-results/`.
 
 1. Enable the Search Console API in a Google Cloud project and create a service account.

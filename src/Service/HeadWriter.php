@@ -37,6 +37,16 @@ final class HeadWriter
 
     private bool $largeImagePreview = false;
 
+    /**
+     * A robots directive the theme or another module wrote before this
+     * object did; merged in rather than replaced, so a page they keep out
+     * of the index is not reopened by the preview hint.
+     */
+    private ?string $foreignRobots = null;
+
+    /** The robots content this object last wrote, to tell its own tag from someone else's. */
+    private ?string $writtenRobots = null;
+
     /** @var array<int,array{rel:string,href:string,type?:string}> The Signposting links, for the Link header. */
     private array $signposts = [];
 
@@ -121,7 +131,9 @@ final class HeadWriter
      * beside whatever robots() set, before or after this call, and dropped
      * while that directive is noindex — a page kept out of the index has no
      * preview to size. It does not count as a robots value having been set,
-     * so a later noindex still applies.
+     * so a later noindex still applies. A robots tag the theme or another
+     * module wrote first is kept: its directives are merged in, and the hint
+     * stays out when they keep the page from the index or size its previews.
      */
     public function largeImagePreview(PhpRenderer $view): void
     {
@@ -129,16 +141,41 @@ final class HeadWriter
         $this->writeRobots($view);
     }
 
-    /** The robots meta for the directive and hint recorded so far; replaces any earlier one. */
+    /**
+     * The robots meta for the directive and hint recorded so far, merged with
+     * any robots tag someone else wrote; replaces the earlier tag.
+     */
     private function writeRobots(PhpRenderer $view): void
     {
-        $content = array_filter([
-            $this->robots,
-            $this->largeImagePreview && PageIndexability::allows($this->robots) ? 'max-image-preview:large' : null,
-        ], static fn (?string $part): bool => $part !== null && $part !== '');
-        if ($content !== []) {
-            $view->headMeta()->setName('robots', implode(', ', $content));
+        $existing = $this->existingRobots($view);
+        if ($existing !== null && $existing !== $this->writtenRobots) {
+            $this->foreignRobots = $existing;
         }
+        $directives = PageIndexability::merge($this->foreignRobots, $this->robots);
+        $content = PageIndexability::merge(
+            $directives,
+            $this->largeImagePreview && PageIndexability::allowsLargePreview($directives) ? 'max-image-preview:large' : null,
+        );
+        if ($content !== '') {
+            $view->headMeta()->setName('robots', $content);
+            $this->writtenRobots = $content;
+        }
+    }
+
+    /** The content of the robots meta already in the head, if there is one. */
+    private function existingRobots(PhpRenderer $view): ?string
+    {
+        foreach ($view->headMeta()->getContainer()->getArrayCopy() as $item) {
+            if (
+                is_object($item)
+                && ($item->type ?? null) === 'name'
+                && strtolower((string) ($item->name ?? '')) === 'robots'
+            ) {
+                $content = trim((string) ($item->content ?? ''));
+                return $content !== '' ? $content : null;
+            }
+        }
+        return null;
     }
 
     /** @param array<string,string|null> $tags og property => content */

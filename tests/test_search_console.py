@@ -17,6 +17,34 @@ class InspectionTest(unittest.TestCase):
         broken = html.replace('</head>', '<meta name="robots" content="noindex"></head>')
         self.assertIn("unexpected noindex", live.validate(broken, {"url": "https://example.org/"})[1])
 
+    def test_live_html_requires_each_language_version(self):
+        url = "https://islam.zmo.de/s/westafrica/item/2231"
+        fr = "https://islam.zmo.de/s/afrique_ouest/item/2231"
+        links = (
+            '<link rel="alternate" hreflang="fr" href="' + fr + '">'
+            '<link rel="alternate" hreflang="en" href="' + url + '">'
+            '<link rel="alternate" hreflang="x-default" href="' + fr + '">'
+        )
+        page = '<head><link rel="canonical" href="' + url + '"><meta name="description" content="A page">' \
+            '<script type="application/ld+json">{"@type":"NewsArticle"}</script>{links}</head>'
+        self.assertEqual([], live.validate(page.replace("{links}", links), {"url": url})[1])
+
+        bare = live.validate(page.replace("{links}", ""), {"url": url})[1]
+        self.assertEqual(2, len([e for e in bare if "hreflang" in e]), "a page with no alternates fails, once per language")
+
+        wrong = live.validate(page.replace("{links}", links.replace(fr, fr + "0", 1)), {"url": url})[1]
+        self.assertEqual(["missing, duplicate or unexpected hreflang fr (expected " + fr + ")"], wrong)
+
+    def test_expected_alternates_follow_the_record_url(self):
+        self.assertEqual(
+            {"fr": "https://islam.zmo.de/s/afrique_ouest/item-set/7", "en": "https://islam.zmo.de/s/westafrica/item-set/7"},
+            live.expected_alternates({"url": "https://islam.zmo.de/s/westafrica/item-set/7"}),
+        )
+        self.assertEqual({}, live.expected_alternates({"url": "https://example.org/"}))
+        self.assertEqual({"fr": "https://x/fr"}, live.expected_alternates({"url": "https://x/en", "alternates": {"fr": "https://x/fr"}}))
+        manifest = __import__("json").loads((Path(__file__).parents[1] / "config/search-console-urls.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(live.expected_alternates(entry) for entry in manifest), "every sentinel has language versions to assert")
+
     def test_live_html_ignores_fake_body_metadata(self):
         html = '<head></head><body><meta name="description" content="Fake"><script type="application/ld+json">{}</script></body>'
         self.assertIn("missing JSON-LD", live.validate(html, {"url": "https://example.org/"})[1])

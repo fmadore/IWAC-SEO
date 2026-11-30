@@ -1263,6 +1263,35 @@ final class MetadataIntegrationTest extends TestCase
         self::assertSame(['noindex, nofollow'], $this->robots($view));
     }
 
+    /**
+     * A robots tag the theme or another module wrote first survives the
+     * module's writes: its noindex is kept and keeps the hint out, and a
+     * permissive one gains the hint beside its own directives.
+     */
+    public function testARobotsTagWrittenFirstIsKeptNotReplaced(): void
+    {
+        $view = $this->renderer();
+        $view->headMeta()->setName('robots', 'noindex, nofollow');
+        $writer = new HeadWriter();
+        $writer->largeImagePreview($view);
+        self::assertSame(['noindex, nofollow'], $this->robots($view));
+        $writer->robots($view, 'index, follow');
+        self::assertSame(['noindex, nofollow'], $this->robots($view), 'the restrictive directive wins');
+
+        $view = $this->renderer();
+        $view->headMeta()->setName('robots', 'max-image-preview:standard');
+        $writer = new HeadWriter();
+        $writer->largeImagePreview($view);
+        self::assertSame(['max-image-preview:standard'], $this->robots($view), 'an existing preview size is not overridden');
+
+        $view = $this->renderer();
+        $view->headMeta()->setName('robots', 'nosnippet');
+        $writer = new HeadWriter();
+        $writer->robots($view, 'index, follow');
+        $writer->largeImagePreview($view);
+        self::assertSame(['nosnippet, index, follow, max-image-preview:large'], $this->robots($view));
+    }
+
     /** @return string[] the content of every robots meta tag */
     private function robots(PhpRenderer $view): array
     {

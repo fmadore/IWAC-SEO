@@ -66,8 +66,9 @@ final class CitationRecord
         public readonly ?string $isbn = null,
         public readonly ?string $issn = null,
         /**
-         * A stable key for a record with no accession number — a site page's
-         * slug. Names the BibTeX entry, the CSL id and the download file.
+         * A stable key for a record with no accession number — `iwac-page-{id}`
+         * for a site page, unique across the collection's sites. Names the
+         * BibTeX entry, the CSL id and the download file.
          */
         public readonly ?string $key = null,
     ) {

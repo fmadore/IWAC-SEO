@@ -4,8 +4,14 @@ from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from urllib.request import Request, urlopen
+
+# Each IWAC site and its language. A record keeps its id on both sites, so a
+# sentinel's language versions follow from its URL alone.
+SITE_LANGUAGES = {"afrique_ouest": "fr", "westafrica": "en"}
+RECORD_PATH = re.compile(r"^(https?://[^/]+/s/)([^/]+)(/(?:item|item-set|media)/\d+)$")
 
 
 class Head(HTMLParser):
@@ -40,6 +46,17 @@ class Head(HTMLParser):
             self.script += data
 
 
+def expected_alternates(entry):
+    """The language versions a sentinel must link: its manifest `alternates`,
+    else, for a record URL on one of the IWAC sites, the same record on each."""
+    if "alternates" in entry:
+        return entry["alternates"]
+    match = RECORD_PATH.match(entry["url"])
+    if not match or match.group(2) not in SITE_LANGUAGES:
+        return {}
+    return {language: match.group(1) + slug + match.group(3) for slug, language in SITE_LANGUAGES.items()}
+
+
 def validate(html, expected):
     head = Head()
     head.feed(html)
@@ -55,6 +72,15 @@ def validate(html, expected):
         errors.append("unexpected noindex")
     if not head.jsonld:
         errors.append("missing JSON-LD")
+    # Asserted, not only cross-checked: the reciprocity pass below only sees
+    # the links a page has, so a page that lost every hreflang passed it.
+    alternates = {}
+    for row in head.links:
+        if row.get("hreflang") and "alternate" in (row.get("rel") or "").lower().split():
+            alternates.setdefault(row["hreflang"].lower(), []).append(row.get("href"))
+    for language, url in expected_alternates(expected).items():
+        if alternates.get(language.lower()) != [url]:
+            errors.append("missing, duplicate or unexpected hreflang " + language + " (expected " + url + ")")
     for raw in head.jsonld:
         try:
             document = json.loads(raw)

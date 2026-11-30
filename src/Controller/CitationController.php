@@ -190,11 +190,7 @@ class CitationController extends AbstractActionController
      */
     private function siteLocale(SiteRepresentation $site): string
     {
-        $locale = $this->siteSettings->get('locale', null, $site->id());
-        if (!is_string($locale) || $locale === '') {
-            $locale = $this->settings->text('locale');
-        }
-        return ViewLocale::narrow($locale);
+        return ViewLocale::forSite($this->siteSettings, $this->settings, $site);
     }
 
     private function enabled(): bool

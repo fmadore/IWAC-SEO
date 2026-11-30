@@ -93,9 +93,10 @@ class ZoteroRdf
 
     /**
      * Render the item as a Zotero-RDF document, or null for an ineligible kind.
-     * $canonical is the item's public page URL (also the unAPI id).
+     * $canonical is the item's public page URL (also the unAPI id); $locale is
+     * that page's language, which picks the abstract and the archive name.
      */
-    public function render(ItemRepresentation $item, string $canonical): ?string
+    public function render(ItemRepresentation $item, string $canonical, ?string $locale = null): ?string
     {
         $kind = $this->kinds->forResource($item);
         if (!in_array($kind, self::ELIGIBLE_KINDS, true)) {
@@ -105,7 +106,7 @@ class ZoteroRdf
         $bibType = $this->bibType($kind);
         // The same normalised record the downloads and the formatted styles
         // read, so the three paths cannot disagree about a field.
-        $record = $this->citationData->build($item, $canonical);
+        $record = $this->citationData->build($item, $canonical, $locale);
         if ($record === null) {
             return null;
         }

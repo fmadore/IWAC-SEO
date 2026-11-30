@@ -10,6 +10,7 @@ use IwacSeo\Service\CitationFormatter;
 use IwacSeo\Service\PageCitationData;
 use IwacSeo\Service\PageSeoStore;
 use IwacSeo\Service\ResourceUrl;
+use IwacSeo\Service\UrlPolicy;
 use IwacSeo\Service\ViewLocale;
 use IwacSeo\Service\ZoteroRdf;
 use Laminas\View\Helper\AbstractHelper;
@@ -58,6 +59,7 @@ class Citation extends AbstractHelper
         private readonly bool $enabled,
         private readonly ?PageCitationData $pageCitationData = null,
         private readonly ?PageSeoStore $pageSeoStore = null,
+        private readonly bool $unapi = true,
     ) {
     }
 
@@ -93,9 +95,12 @@ class Citation extends AbstractHelper
             return null;
         }
 
+        // The links obey the discovery links' two rules: the pinned public
+        // origin (not the backend host a proxy forwards to), and the unAPI
+        // switch — off, /unapi answers 404, so the panel must not offer it.
         $zoteroRdf = null;
-        if ($url !== null && $this->zoteroRdf->isEligible($classId)) {
-            $zoteroRdf = $view->serverUrl('/unapi') . '?id=' . rawurlencode($url) . '&format=rdf_zotero';
+        if ($url !== null && $this->unapi && $this->zoteroRdf->isEligible($classId)) {
+            $zoteroRdf = UrlPolicy::publicUrl($view->serverUrl('/unapi')) . '?id=' . rawurlencode($url) . '&format=rdf_zotero';
         }
 
         // Downloads carry the reader's site, so the file links this page and
@@ -161,7 +166,7 @@ class Citation extends AbstractHelper
                 continue;
             }
             $downloads[$fmt] = [
-                'url'   => $view->serverUrl($downloadPath . $fmt) . $query,
+                'url'   => UrlPolicy::publicUrl($view->serverUrl($downloadPath . $fmt)) . $query,
                 'label' => self::FORMAT_LABELS[$fmt],
                 'ext'   => CitationExport::FORMATS[$fmt][0],
             ];

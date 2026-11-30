@@ -81,7 +81,10 @@ final class PageCitationData
             url: ($url !== null && $url !== '') ? $url : null,
             language: $locale,
             abstract: $this->text($overrides['description'] ?? null),
-            key: $this->text((string) $page->slug()),
+            // The page id, not its slug: the two language versions of an
+            // exhibit can share a slug, and a bibliography holding both must
+            // not get one BibTeX key twice.
+            key: 'iwac-page-' . $page->id(),
         );
     }
 

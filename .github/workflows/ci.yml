@@ -69,10 +69,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # 8.4 is the module's declared floor, and phpstan.neon.dist sets no
-      # phpVersion — PHPStan reports against the version it runs on, so
-      # analysing at the floor is what would catch a violation of it. The
-      # matrix above is what covers 8.5, the deployed version.
+      # 8.4 is the module's declared floor. phpstan.neon.dist pins
+      # phpVersion to it too, so the analysis reports against 8.4 whichever
+      # PHP runs it; the matrix above is what covers 8.5, the deployed version.
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
