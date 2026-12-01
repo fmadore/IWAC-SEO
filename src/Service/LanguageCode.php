@@ -12,13 +12,13 @@ use Omeka\Api\Representation\ValueRepresentation;
  * schema.org `inLanguage`, CSL-JSON `language`, `citation_language` and
  * Zotero's language field all want a BCP 47 tag, which uses the two-letter
  * ISO 639-1 code where one exists ("fr") and the three-letter code otherwise
- * ("mos" for Mooré). IWAC links each record to one of twelve language
+ * ("mos" for Mooré). IWAC links each record to one of thirteen language
  * authority items (class 244, under the category item 8301 "Langue"), titled
  * in French with the ISO 639-1 code in dcterms:alternative — except where no
  * such code exists or none was recorded: Dendi holds its ISO 639-3 code
  * ("ddn"), Mooré and Kabiyè only an unaccented name ("Moore", "Kabiye"), and
  * Spanish nothing. The code is read first; failing it, the record's name is
- * looked up among the names those twelve go by in French and English.
+ * looked up among the names those thirteen go by in French and English.
  * Anything else yields no tag: a language name is not one.
  *
  * Before this, the six languages a hard-coded label map knew became codes and
@@ -70,6 +70,7 @@ final class LanguageCode
         'anglais' => 'en', 'english' => 'en',
         'arabe' => 'ar', 'arabic' => 'ar',
         'dendi' => 'ddn',
+        'dioula' => 'dyu', 'dyula' => 'dyu',
         'espagnol' => 'es', 'spanish' => 'es',
         'ewé' => 'ee', 'éwé' => 'ee', 'ewe' => 'ee',
         'français' => 'fr', 'francais' => 'fr', 'french' => 'fr',

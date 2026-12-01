@@ -129,12 +129,10 @@ jobs:
           OMEKA_PATH: ${{ github.workspace }}/.integration/omeka-s
         run: composer analyse
 
-      # The translation template needs PHP to *fix*, not just to detect, and
-      # this module is developed without it. The gate should now only fire
-      # when the set of translatable strings genuinely changes — its `#:`
-      # references carry no line numbers — but that still means a new string
-      # cannot be extracted locally. On failure, regenerate and publish the
-      # template so it can be committed back.
+      # The gate should only fire when the set of translatable strings
+      # genuinely changes — its `#:` references carry no line numbers. On
+      # failure, regenerate and publish the template so it can be committed
+      # back (locally, `composer i18n` does the same).
 
       - name: Regenerate the translation template
         if: ${{ failure() && steps.i18n.outcome == 'failure' }}

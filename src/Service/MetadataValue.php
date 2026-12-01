@@ -93,7 +93,7 @@ final class MetadataValue
             if ($media->isPublic() && $media->mediaType() === 'application/pdf') {
                 $url = $media->originalUrl();
                 if ($url) {
-                    return $url;
+                    return UrlPolicy::publicFileUrl($url);
                 }
             }
         }

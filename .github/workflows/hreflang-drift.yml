@@ -7,9 +7,9 @@ name: hreflang drift
 # render path free of any lookup — the reason the table exists in the repo at
 # all rather than being read at request time.
 #
-# A generated file that only a human can regenerate is still hand-maintained,
-# and this module is developed without PHP available. So the schedule does the
-# regenerating and opens a pull request; nobody has to run anything locally.
+# A generated file that only a human can regenerate is still hand-maintained.
+# So the schedule does the regenerating and opens a pull request; nobody has to
+# remember to run anything locally.
 #
 # Renaming or adding a *page* on islam.zmo.de is what invalidates the table, and
 # nothing in this repo changes when that happens — a push-triggered job would
@@ -85,10 +85,13 @@ jobs:
 
       - name: Regenerate the table from the module's mapping
         id: regen
+        # The input reaches the shell as data, never as script text.
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://islam.zmo.de' }}
         run: |
           set -euo pipefail
           php .github/scripts/check-hreflang-pairs.php --write \
-            --base-url=${{ inputs.base_url || 'https://islam.zmo.de' }} | tee regen.log
+            "--base-url=$BASE_URL" | tee regen.log
           if git diff --quiet -- config/instance.config.php; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else

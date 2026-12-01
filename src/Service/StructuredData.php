@@ -168,7 +168,10 @@ class StructuredData
             if ($family !== null) {
                 $data['familyName'] = $family;
             }
-            $affiliations = $this->links($resource, ['dcterms:isPartOf'], $site, 'Organization');
+            // dcterms:isPartOf is also where IWAC files a record under its
+            // category (class 244: "Imam", "Journaliste") or a place; only a
+            // linked Organisation is an affiliation.
+            $affiliations = $this->links($resource, ['dcterms:isPartOf'], $site, 'Organization', 'Organization');
             if ($affiliations) {
                 $data['affiliation'] = $affiliations;
             }
@@ -183,7 +186,9 @@ class StructuredData
                     'longitude' => $coords[1],
                 ];
             }
-            $within = $this->firstLink($resource, 'dcterms:isPartOf', $site);
+            // The first containing *place*: a country or mosque is also filed
+            // under its category ("Pays", "Mosquée"), often listed first.
+            $within = $this->firstLink($resource, 'dcterms:isPartOf', $site, 'Place');
             if ($within) {
                 $data['containedInPlace'] = array_filter([
                     '@type' => 'Place',
@@ -192,7 +197,8 @@ class StructuredData
                 ]);
             }
         } elseif ($type === 'Organization') {
-            $parents = $this->links($resource, ['dcterms:isPartOf'], $site, 'Organization');
+            // Skips the category ("Organisation islamique", "Parti politique").
+            $parents = $this->links($resource, ['dcterms:isPartOf'], $site, 'Organization', 'Organization');
             if ($parents) {
                 $data['parentOrganization'] = $parents;
             }
@@ -312,7 +318,7 @@ class StructuredData
         if ($type === 'AudioObject' && $resource instanceof ItemRepresentation) {
             foreach ($resource->media() as $media) {
                 if ($media->isPublic() && str_starts_with((string) $media->mediaType(), 'audio/')) {
-                    $url = MetadataValue::url($media->originalUrl());
+                    $url = MetadataValue::url(UrlPolicy::publicFileUrl((string) $media->originalUrl()));
                     if ($url !== null) {
                         $data['contentUrl'] = $url;
                         break;
@@ -576,8 +582,8 @@ class StructuredData
                 if (!$media->isPublic() || !str_starts_with((string) $media->mediaType(), 'video/')) {
                     continue;
                 }
-                $url = $media->originalUrl();
-                if ($url) {
+                $url = MetadataValue::url(UrlPolicy::publicFileUrl((string) $media->originalUrl()));
+                if ($url !== null) {
                     $out['contentUrl'] = $url;
                     break;
                 }
@@ -590,6 +596,9 @@ class StructuredData
     /**
      * Linked (or literal) resources for the first of $terms that has values.
      *
+     * With $linkedOnly, a linked record is kept only when its class maps to
+     * that @type; literals are kept either way.
+     *
      * @param string[] $terms
      * @return array<array{'@type': string, name: string, url?: string}>
      */
@@ -597,7 +606,8 @@ class StructuredData
         AbstractResourceEntityRepresentation $resource,
         array $terms,
         SiteRepresentation $site,
-        string $type
+        string $type,
+        ?string $linkedOnly = null
     ): array {
         $out = [];
         foreach ($terms as $term) {
@@ -611,10 +621,10 @@ class StructuredData
                 }
                 $linked = $value->valueResource();
                 if ($linked) {
-                    // An unclassed record never looks the map up: PHP 8.5
-                    // deprecates null as an array key, even behind ??.
-                    $linkedClass = ResourceUrl::classId($linked);
-                    $linkedType = ($linkedClass !== null ? $this->classTypes[$linkedClass] ?? null : null) ?? $type;
+                    if ($linkedOnly !== null && $this->mappedType($linked) !== $linkedOnly) {
+                        continue;
+                    }
+                    $linkedType = $this->mappedType($linked) ?? $type;
                     $node = ['@type' => $linkedType === 'Organization' ? 'Organization' : $type, 'name' => $label];
                     $url = ResourceUrl::forSite($linked, $site->slug());
                     if ($url !== null) {
@@ -649,20 +659,42 @@ class StructuredData
             : null;
     }
 
-    /** @return array{name:string,url:?string}|null */
+    /**
+     * The @type a linked record's class maps to, or null for an unclassed or
+     * unmapped one. An unclassed record never looks the map up: PHP 8.5
+     * deprecates null as an array key, even behind ??.
+     */
+    private function mappedType(AbstractResourceEntityRepresentation $linked): ?string
+    {
+        $classId = ResourceUrl::classId($linked);
+        return $classId !== null ? $this->classTypes[$classId] ?? null : null;
+    }
+
+    /**
+     * The first public value of $term, as a name and URL. With $linkedOnly, a
+     * linked record counts only when its class maps to that @type.
+     *
+     * @return array{name:string,url:?string}|null
+     */
     private function firstLink(
         AbstractResourceEntityRepresentation $resource,
         string $term,
-        SiteRepresentation $site
+        SiteRepresentation $site,
+        ?string $linkedOnly = null
     ): ?array {
         // The first *public* value: a private first value must not hide a
         // public second one.
         $value = null;
         foreach ($resource->value($term, ['all' => true]) as $candidate) {
-            if ($candidate instanceof ValueRepresentation && MetadataValue::text($candidate) !== null) {
-                $value = $candidate;
-                break;
+            if (!$candidate instanceof ValueRepresentation || MetadataValue::text($candidate) === null) {
+                continue;
             }
+            $linked = $candidate->valueResource();
+            if ($linkedOnly !== null && $linked && $this->mappedType($linked) !== $linkedOnly) {
+                continue;
+            }
+            $value = $candidate;
+            break;
         }
         if ($value === null) {
             return null;

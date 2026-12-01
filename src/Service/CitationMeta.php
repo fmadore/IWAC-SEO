@@ -89,19 +89,18 @@ class CitationMeta
      *   over the same kind map, without archive names (which no tag carries),
      *   when null
      */
-    public function __construct(private readonly CitationKindMap $kinds, ?CitationData $citationData = null)
+    public function __construct(CitationKindMap $kinds, ?CitationData $citationData = null)
     {
         $this->citationData = $citationData ?? new CitationData($kinds);
     }
 
     /**
-     * @param int|null $classId unused: the kind is read from the resource
-     *   itself, which also tells a sound recording from a video
+     * The kind is read from the resource itself, which also tells a sound
+     * recording from a video.
      */
     public function apply(
         PhpRenderer $view,
         AbstractResourceEntityRepresentation $resource,
-        ?int $classId,
         ?string $canonical
     ): void {
         $headMeta = $view->headMeta();

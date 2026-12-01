@@ -3,6 +3,16 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
+## 1.7.1 — 2026-12-01
+
+From the December 2026 audit.
+
+- Authority records no longer publish their category as a relationship in their JSON-LD. IWAC files a person, organisation or place under its category ("Imam", "Journaliste", "Organisation islamique", "Pays", "Mosquée") through the same `dcterms:isPartOf` it uses for a parent organisation or a containing place, and every one of those links was emitted: "Imam" as a person's `affiliation`, "Organisation islamique" as an organisation's `parentOrganization`, "Pays" as a country's `containedInPlace`. A person's `affiliation` and an organisation's `parentOrganization` now name only linked Organisation records, and a place's `containedInPlace` is its first linked Place, so a mosque filed as `['Mosquée', 'Burkina Faso']` is now contained in Burkina Faso rather than in "Mosquée".
+- Image, PDF, audio, video and file links (`og:image`, `twitter:image`, JSON-LD `image`/`thumbnailUrl`/`contentUrl`, `citation_pdf_url`, Zotero's PDF attachment, Signposting `item`) and the dashboard's sitemap and robots links use the pinned public origin (`IWAC_SEO_PUBLIC_ORIGIN`) when Omeka built them from the host the request reached. Files on another host (a CDN or remote store) are left as they are.
+- The Zotero RDF splits an author into surname and given name only when the authority record holds them (`foaf:lastName` / `foaf:firstName`); any other name is sent whole for Zotero to split, as the citation meta tags already did. Before, "Jean-Pierre Olivier de Sardan" reached Zotero as surname "Sardan".
+- Dioula (`dyu`), the thirteenth language record, is recognised by name as well as by code.
+- The hreflang-drift workflow passes its `base_url` input to the script as an environment variable instead of writing it into the shell script.
+
 ## 1.7.0 — 2026-11-30
 
 From the end-of-November 2026 audit.

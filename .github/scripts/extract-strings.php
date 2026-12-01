@@ -11,11 +11,9 @@ declare(strict_types=1);
  * `#:` references carry the file path only, deliberately — no line numbers.
  * With them, the template went stale whenever an edit merely *moved* a string:
  * deleting one blank line in SeoController.php shifted six references and
- * failed --check without a single msgid changing. Since the module is
- * developed without PHP available, regenerating is not a local one-liner, so
- * a gate that fires on layout rather than content costs a CI round trip every
- * time. Paths alone keep --check meaningful — it now fails when the set of
- * translatable strings actually changes.
+ * failed --check without a single msgid changing — a gate that fires on
+ * layout rather than content. Paths alone keep --check meaningful — it now
+ * fails when the set of translatable strings actually changes.
  *
  * Usage: php .github/scripts/extract-strings.php [--check]
  *   --check exits non-zero when the committed template is out of date

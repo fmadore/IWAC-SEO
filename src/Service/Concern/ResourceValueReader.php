@@ -9,8 +9,7 @@ use Omeka\Api\Representation\ValueRepresentation;
 
 /**
  * Shared leaf value-readers for the metadata services ({@see \IwacSeo\Service\CitationMeta},
- * {@see \IwacSeo\Service\ZoteroRdf}, {@see \IwacSeo\Service\CitationData},
- * {@see \IwacSeo\Service\StructuredData}).
+ * {@see \IwacSeo\Service\CitationData}, {@see \IwacSeo\Service\StructuredData}).
  *
  * These helpers were byte-identical across the services; consolidating them
  * keeps the IWAC field conventions defined once — linked-resource labels via

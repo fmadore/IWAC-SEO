@@ -117,7 +117,7 @@ class HeadMetadata
         // Highwire Press + Dublin Core <meta> so Zotero / Google Scholar capture
         // the page as a reference.
         if ($this->settings->isOn('iwac_seo_citation_meta', true)) {
-            $this->citationMeta->apply($view, $resource, ResourceUrl::classId($resource), $canonical);
+            $this->citationMeta->apply($view, $resource, $canonical);
         }
 
         // FAIR Signposting: the same record pointed out to machines — what to
@@ -495,15 +495,19 @@ class HeadMetadata
     }
 
     /**
-     * Omeka file/asset URLs are already absolute (scheme + host); leave those
-     * untouched and only prepend the host to a root-relative path.
+     * Omeka file/asset URLs are usually absolute already, but built from the
+     * request's host; a root-relative path gets the host prepended. Either way
+     * the result is pinned to the public origin ({@see UrlPolicy::publicFileUrl()}).
      */
     private function absolutize(PhpRenderer $view, string $url): string
     {
-        if ($url === '' || preg_match('#^https?://#i', $url)) {
+        if ($url === '') {
             return $url;
         }
-        return $view->serverUrl($url);
+        if (preg_match('#^https?://#i', $url)) {
+            return UrlPolicy::publicFileUrl($url);
+        }
+        return UrlPolicy::publicUrl($view->serverUrl($url));
     }
 
     /** @return array{url:string,alt:?string}|null */

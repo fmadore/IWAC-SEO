@@ -262,7 +262,7 @@ final class Signposting
                 continue;
             }
             $type = (string) $file->mediaType();
-            $url = MetadataValue::url($file->originalUrl());
+            $url = MetadataValue::url(UrlPolicy::publicFileUrl((string) $file->originalUrl()));
             if ($url !== null && self::isWorkFile($type)) {
                 $out[] = ['url' => $url, 'type' => $type];
             }

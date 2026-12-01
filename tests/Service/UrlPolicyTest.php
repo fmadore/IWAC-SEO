@@ -68,4 +68,37 @@ final class UrlPolicyTest extends TestCase
         self::assertTrue(UrlPolicy::isFiltered($base . '?0=1'));
         self::assertTrue(UrlPolicy::isFiltered($base . '?7=&page=3'));
     }
+
+    public function testAFileUrlOnTheRequestHostMovesToThePublicOrigin(): void
+    {
+        $server = $_SERVER;
+        $_SERVER['HTTP_HOST'] = 'omeka:8080';
+        putenv('IWAC_SEO_PUBLIC_ORIGIN=https://islam.zmo.de');
+        try {
+            self::assertSame('https://islam.zmo.de/files/large/abc.jpg', UrlPolicy::publicFileUrl('http://omeka:8080/files/large/abc.jpg'));
+            self::assertSame('https://islam.zmo.de/files/original/a.pdf', UrlPolicy::publicFileUrl('/files/original/a.pdf'));
+            // A remote file store or CDN is somebody else's host: kept.
+            self::assertSame('https://cdn.example.org/files/a.jpg', UrlPolicy::publicFileUrl('https://cdn.example.org/files/a.jpg'));
+            self::assertSame('//cdn.example.org/a.jpg', UrlPolicy::publicFileUrl('//cdn.example.org/a.jpg'));
+        } finally {
+            putenv('IWAC_SEO_PUBLIC_ORIGIN');
+            $_SERVER = $server;
+        }
+    }
+
+    public function testAFileUrlIsUntouchedWithoutAPinnedOriginOrARequest(): void
+    {
+        $server = $_SERVER;
+        $_SERVER['HTTP_HOST'] = 'omeka:8080';
+        try {
+            self::assertSame('http://omeka:8080/files/a.jpg', UrlPolicy::publicFileUrl('http://omeka:8080/files/a.jpg'));
+            putenv('IWAC_SEO_PUBLIC_ORIGIN=https://islam.zmo.de');
+            unset($_SERVER['HTTP_HOST'], $_SERVER['SERVER_NAME']);
+            // A CLI run (the cron) has no request host to recognise.
+            self::assertSame('http://omeka:8080/files/b.jpg', UrlPolicy::publicFileUrl('http://omeka:8080/files/b.jpg'));
+        } finally {
+            putenv('IWAC_SEO_PUBLIC_ORIGIN');
+            $_SERVER = $server;
+        }
+    }
 }

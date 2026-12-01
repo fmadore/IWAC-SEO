@@ -28,10 +28,10 @@ parameters:
 
     ignoreErrors:
         # ResourceValueReader is a trait, and PHPStan checks constant usage per
-        # *using* class: DATE_TERMS and ABSTRACT_TERMS are reported unused
-        # against StructuredData, the one of the four users that does not read
-        # them. CitationData, CitationMeta and ZoteroRdf all do — deleting them
-        # on this report's say-so would break three classes.
+        # *using* class: ABSTRACT_TERMS is reported unused against
+        # StructuredData, the one of the three users that does not read it.
+        # CitationData and CitationMeta both do — deleting it on this report's
+        # say-so would break two classes.
         -
             identifier: classConstant.unused
             path: src/Service/StructuredData.php

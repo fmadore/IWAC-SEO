@@ -200,7 +200,7 @@ class ZoteroRdf
                 $this->esc($creator->literal)
             );
         }
-        if ($creator->family !== null && $creator->given !== null) {
+        if ($creator->structured && $creator->family !== null && $creator->given !== null) {
             return '<dcterms:creator><foaf:Person>'
                 . $this->el('foaf:surname', $creator->family)
                 . $this->el('foaf:givenName', $creator->given)

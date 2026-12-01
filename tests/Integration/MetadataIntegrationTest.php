@@ -52,7 +52,7 @@ final class MetadataIntegrationTest extends TestCase
     {
         $view = $this->renderer();
 
-        (new CitationMeta($this->kinds))->apply($view, $this->item(), 36, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($view, $this->item(), self::CANONICAL);
 
         $metadata = $this->decoded($view->headMeta()->toString());
         self::assertStringContainsString('name="citation_title"', $metadata);
@@ -76,11 +76,27 @@ final class MetadataIntegrationTest extends TestCase
         self::assertNotNull($rdf);
         self::assertStringContainsString('<z:itemType>newspaperArticle</z:itemType>', $rdf);
         self::assertStringContainsString('<dc:title>A &amp; B in West Africa</dc:title>', $rdf);
-        self::assertStringContainsString('<foaf:surname>Madore</foaf:surname><foaf:givenName>Frédérick</foaf:givenName>', $rdf);
+        // An unlinked name is a literal Zotero splits itself, as citation_author is.
+        self::assertStringContainsString('<dcterms:creator>Frédérick Madore</dcterms:creator>', $rdf);
+        self::assertStringNotContainsString('<foaf:surname>Madore</foaf:surname>', $rdf);
         self::assertStringContainsString('<prism:publicationName>Fraternité Matin</prism:publicationName>', $rdf);
         self::assertStringContainsString('<bib:pages>3-4</bib:pages>', $rdf);
         self::assertStringContainsString('<rdf:value>iwac-article-0000042</rdf:value>', $rdf);
         self::assertStringContainsString(self::CANONICAL, $rdf);
+    }
+
+    public function testZoteroRdfSplitsOnlyANameTheRecordSplit(): void
+    {
+        $item = $this->resource(36, ['dcterms:title' => 'Un article', 'dcterms:creator' => [
+            $this->authorityValue('Mirjam de Bruijn', 94, ['foaf:lastName' => 'de Bruijn', 'foaf:firstName' => 'Mirjam']),
+            $this->value('Jean-Pierre Olivier de Sardan'),
+        ]]);
+
+        $rdf = (string) (new ZoteroRdf($this->kinds, new CitationData($this->kinds)))->render($item, self::CANONICAL);
+
+        self::assertStringContainsString('<foaf:surname>de Bruijn</foaf:surname><foaf:givenName>Mirjam</foaf:givenName>', $rdf);
+        self::assertStringContainsString('<dcterms:creator>Jean-Pierre Olivier de Sardan</dcterms:creator>', $rdf);
+        self::assertStringNotContainsString('<foaf:surname>Sardan</foaf:surname>', $rdf);
     }
 
     public function testHeadMetadataWritesThroughRealLaminasHelpers(): void
@@ -281,6 +297,92 @@ final class MetadataIntegrationTest extends TestCase
             'name="robots" content="max-image-preview:large"',
             $this->decoded($view->headMeta()->toString())
         );
+    }
+
+    /**
+     * IWAC files an authority record under its category through the same
+     * dcterms:isPartOf it uses for a parent organisation or containing place:
+     * "Imam" (class 244) beside "Grande Mosquée de Ouagadougou" (class 9).
+     * Only the linked record of the right class is a relationship.
+     */
+    public function testAPersonsCategoryAndPlaceAreNotAffiliations(): void
+    {
+        $data = $this->structuredData()->forResource(
+            $this->resource(94, ['dcterms:title' => 'Un imam', 'dcterms:isPartOf' => [
+                $this->classedLink('Grande Mosquée de Ouagadougou', 326, 9),
+                $this->classedLink('Imam', 5, 244),
+                $this->classedLink('Communauté musulmane du Burkina Faso', 798, 96),
+            ]]),
+            $this->site(),
+            self::CANONICAL,
+            null
+        );
+
+        self::assertSame('Person', $data['@type']);
+        self::assertSame([[
+            '@type' => 'Organization',
+            'name' => 'Communauté musulmane du Burkina Faso',
+            'url' => 'https://example.test/s/afrique_ouest/item/798',
+        ]], $data['affiliation']);
+    }
+
+    public function testAPersonFiledOnlyUnderACategoryHasNoAffiliation(): void
+    {
+        $data = $this->structuredData()->forResource(
+            $this->resource(94, ['dcterms:title' => 'Un imam', 'dcterms:isPartOf' => [$this->classedLink('Imam', 5, 244)]]),
+            $this->site(),
+            self::CANONICAL,
+            null
+        );
+
+        self::assertArrayNotHasKey('affiliation', $data);
+    }
+
+    public function testAnOrganisationsCategoryIsNotItsParent(): void
+    {
+        $data = $this->structuredData()->forResource(
+            $this->resource(96, ['dcterms:title' => 'Une association', 'dcterms:isPartOf' => [
+                $this->classedLink('Organisation islamique', 6, 244),
+            ]]),
+            $this->site(),
+            self::CANONICAL,
+            null
+        );
+
+        self::assertSame('Organization', $data['@type']);
+        self::assertArrayNotHasKey('parentOrganization', $data);
+    }
+
+    public function testAPlaceIsContainedInItsCountryNotItsCategory(): void
+    {
+        // Item 326 on the live site: ['Mosquée', 'Burkina Faso'], category first.
+        $data = $this->structuredData()->forResource(
+            $this->resource(9, ['dcterms:title' => 'Grande mosquée de Pouytenga', 'dcterms:isPartOf' => [
+                $this->classedLink('Mosquée', 7, 244),
+                $this->classedLink('Burkina Faso', 284, 9),
+            ]]),
+            $this->site(),
+            self::CANONICAL,
+            null
+        );
+
+        self::assertSame([
+            '@type' => 'Place',
+            'name' => 'Burkina Faso',
+            'url' => 'https://example.test/s/afrique_ouest/item/284',
+        ], $data['containedInPlace']);
+    }
+
+    public function testACountryFiledUnderPaysIsContainedInNothing(): void
+    {
+        $data = $this->structuredData()->forResource(
+            $this->resource(9, ['dcterms:title' => 'Bénin', 'dcterms:isPartOf' => [$this->classedLink('Pays', 8, 244)]]),
+            $this->site(),
+            self::CANONICAL,
+            null
+        );
+
+        self::assertArrayNotHasKey('containedInPlace', $data);
     }
 
     public function testEventIntervalBecomesStartDateAndEndDate(): void
@@ -867,7 +969,7 @@ final class MetadataIntegrationTest extends TestCase
         ]);
         $view = $this->renderer();
 
-        (new CitationMeta($this->kinds))->apply($view, $item, 36, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($view, $item, self::CANONICAL);
         $record = (new CitationData($this->kinds))->build($item, self::CANONICAL);
         $rdf = (new ZoteroRdf($this->kinds, new CitationData($this->kinds)))->render($item, self::CANONICAL);
 
@@ -902,7 +1004,7 @@ final class MetadataIntegrationTest extends TestCase
         ]);
         $view = $this->renderer();
 
-        (new CitationMeta($this->kinds))->apply($view, $item, 35, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($view, $item, self::CANONICAL);
 
         $headMeta = $view->headMeta()->toString();
         $expected = ['Olivier de Sardan, Jean-Pierre', 'Aminata Diallo Sow', 'Madore, Frédérick', 'Sanogo', 'Sanogo'];
@@ -919,7 +1021,7 @@ final class MetadataIntegrationTest extends TestCase
         ]);
         $view = $this->renderer();
 
-        (new CitationMeta($this->kinds))->apply($view, $item, 82, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($view, $item, self::CANONICAL);
 
         $headMeta = $view->headMeta()->toString();
         self::assertSame(["Association Islamique d'Al Mawadda Burkina Faso"], $this->metaContents($headMeta, 'citation_author'));
@@ -940,7 +1042,7 @@ final class MetadataIntegrationTest extends TestCase
         ]);
         $view = $this->renderer();
 
-        (new CitationMeta($this->kinds))->apply($view, $item, 35, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($view, $item, self::CANONICAL);
 
         $headMeta = $view->headMeta()->toString();
         self::assertSame(['Jean Pierre Olivier de Sardan'], $this->metaContents($headMeta, 'citation_author'));
@@ -958,8 +1060,8 @@ final class MetadataIntegrationTest extends TestCase
         $french = $this->renderer();
         $french->getHelperPluginManager()->setService('lang', static fn (): string => 'fr');
 
-        (new CitationMeta($this->kinds))->apply($english, $item, 35, self::CANONICAL);
-        (new CitationMeta($this->kinds))->apply($french, $item, 35, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($english, $item, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($french, $item, self::CANONICAL);
 
         self::assertSame(['An abstract.'], $this->metaContents($english->headMeta()->toString(), 'citation_abstract'));
         self::assertSame(['An abstract.'], $this->metaContents($english->headMeta()->toString(), 'DC.description'));
@@ -981,7 +1083,7 @@ final class MetadataIntegrationTest extends TestCase
         );
         $view = $this->renderer();
 
-        (new CitationMeta($this->kinds))->apply($view, $media, null, self::CANONICAL);
+        (new CitationMeta($this->kinds))->apply($view, $media, self::CANONICAL);
 
         $headMeta = $view->headMeta()->toString();
         self::assertSame(['Page 1'], $this->metaContents($headMeta, 'DC.title'));
@@ -1425,7 +1527,8 @@ final class MetadataIntegrationTest extends TestCase
     private function structuredData(): StructuredData
     {
         return new StructuredData(
-            [54 => 'DefinedTerm', 77 => 'CreativeWork', 38 => 'VideoObject',
+            [54 => 'DefinedTerm', 244 => 'DefinedTerm', 94 => 'Person', 96 => 'Organization', 9 => 'Place',
+                77 => 'CreativeWork', 38 => 'VideoObject',
                 178 => 'ScholarlyArticle', 35 => 'ScholarlyArticle', 99 => 'Event',
                 36 => 'NewsArticle', 40 => 'Book', 58 => 'ImageObject'],
             'CreativeWork'
@@ -1776,6 +1879,28 @@ final class MetadataIntegrationTest extends TestCase
      *
      * @return ValueRepresentation&MockObject
      */
+    /** A value linking record $linkedId, of resource class $classId. */
+    private function classedLink(string $title, int $linkedId, int $classId): ValueRepresentation
+    {
+        $class = $this->createStub(ResourceClassRepresentation::class);
+        $class->method('id')->willReturn($classId);
+        $linked = $this->createStub(ItemRepresentation::class);
+        $linked->method('isPublic')->willReturn(true);
+        $linked->method('displayTitle')->willReturn($title);
+        $linked->method('resourceClass')->willReturn($class);
+        $linked->method('value')->willReturnCallback(static fn ($term, $options = []) => !empty($options['all']) ? [] : null);
+        $linked->method('siteUrl')->willReturnCallback(
+            static fn (string $slug, bool $canonical = false): string
+                => 'https://example.test/s/' . $slug . '/item/' . $linkedId
+        );
+
+        $value = $this->createStub(ValueRepresentation::class);
+        $value->method('isPublic')->willReturn(true);
+        $value->method('__toString')->willReturn($title);
+        $value->method('valueResource')->willReturn($linked);
+        return $value;
+    }
+
     private function linkedValue(string $title, int $linkedId): ValueRepresentation
     {
         $linked = $this->getMockBuilder(ItemRepresentation::class)

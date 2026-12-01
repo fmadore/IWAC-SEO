@@ -41,6 +41,8 @@ final class LanguageCodeTest extends TestCase
             'English name' => ['Hausa', 'ha'],
             'no code recorded' => ['Espagnol', 'es'],
             'a three-letter tag' => ['Mooré', 'mos'],
+            'the thirteenth language' => ['Dioula', 'dyu'],
+            'and its English name' => ['Dyula', 'dyu'],
             'unaccented' => ['Kabiye', 'kbp'],
             'spacing and case' => ['  SLOVÈNE ', 'sl'],
             'a language the archive does not hold' => ['Fulfulde', null],

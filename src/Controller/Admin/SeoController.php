@@ -337,6 +337,6 @@ class SeoController extends AbstractActionController
     private function hostUrl(SiteRepresentation $site): string
     {
         $siteUrl = $this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true]);
-        return SiteResolver::hostFromUrl($siteUrl);
+        return SiteResolver::hostFromUrl(UrlPolicy::publicUrl($siteUrl));
     }
 }

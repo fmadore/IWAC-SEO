@@ -26,7 +26,7 @@ It is self-contained, with no third-party runtime Composer dependencies or theme
 |---|---|
 | **Meta tags** | `<title>`, `<meta name="description">`, canonical link on every public page. |
 | **Open Graph / Twitter** | `og:title/description/image/type/url/site_name/locale` + `twitter:card/title/description/image/site` so shared links render a rich preview. Every indexable page also carries `robots: max-image-preview:large`, so Google may show its image at full width in Search and Discover rather than as a small thumbnail (dropped on `noindex` pages). |
-| **schema.org JSON-LD** | Per-resource structured data typed from the resource **class** (Person, Place, Organization, Event, NewsArticle, PublicationIssue, the scholarly reference types, VideoObject …), plus `WebSite` on the home page and `BreadcrumbList` on resource pages. |
+| **schema.org JSON-LD** | Per-resource structured data typed from the resource **class** (Person, Place, Organization, DefinedTerm, NewsArticle, PublicationIssue, the scholarly reference types, VideoObject …), plus `WebSite` on the home page and `BreadcrumbList` on resource pages. |
 | **Citation metadata (Zotero)** | Highwire Press `citation_*` + Dublin Core `DC.*` `<meta>` tags so the **Zotero Connector**, Google Scholar, Mendeley and other reference managers capture each item as a properly-typed reference (newspaper article, magazine issue, journal article, book, chapter, thesis, report, blog post …), written from the same citation record as the "How to cite" panel. |
 | **FAIR Signposting** | Item, media and item-set pages point machines at what to cite (`cite-as`), the record's citation downloads and Zotero RDF (`describedby`), its schema.org type, authors, licence, files and collections — as `<link>` elements and as an HTTP `Link` header. See [FAIR Signposting](#fair-signposting). |
 | **unAPI (Zotero RDF)** | Primary-source items also advertise a `/unapi` endpoint serving **Zotero RDF**. Zotero prefers unAPI over the meta tags, so it imports a fuller record — the call number (*Cote*) from the `iwac-` identifier, single-field institutional creators, and Sujet + Couverture spatiale as tags. |
@@ -52,7 +52,7 @@ Both the schema.org typing and the citation typing key off the Omeka **resource 
   (class 36 `bibo:Article`) and Islamic-publication issues (class 60 `bibo:Issue`); the
   latter now also has its own template 21, but class is still the reliable split.
 - The bibliographic references share templates across classes (e.g. template 10 covers
-  `bibo:Book`, `bibo:EditedBook` and `bibo:Thesis`).
+  `bibo:Book` and `bibo:EditedBook`).
 
 So the maps in `config/instance.config.php` are keyed by class id. This matches how the
 IWAC → Hugging Face pipeline derives its subsets (also by class). See the `iwac-data`
@@ -197,15 +197,16 @@ Driven by `config/instance.config.php → iwac_seo.structured_data.class_types` 
 
 | Resource class | `@type` |
 |---|---|
-| `foaf:Person` (94) | `Person` (+ `givenName`/`familyName`, `affiliation`) |
-| `dcterms:Location` (9) | `Place` (+ `geo` from `curation:coordinates`) |
-| `foaf:Organization` (96) | `Organization` (+ `parentOrganization`) |
+| `foaf:Person` (94) | `Person` (+ `givenName`/`familyName`, `affiliation` = linked Organisation records only) |
+| `dcterms:Location` (9) | `Place` (+ `geo` from `curation:coordinates`, `containedInPlace` = first linked Place) |
+| `foaf:Organization` (96) | `Organization` (+ `parentOrganization` = linked Organisation records only) |
 | `bibo:Event` (54) | `DefinedTerm` ‡ |
 | `fabio:AuthorityFile` (244) | `DefinedTerm` (subjects / authority files) |
 | `bibo:Article` (36) | `NewsArticle` (newspaper article) |
 | `bibo:Issue` (60) | `PublicationIssue` (Islamic-publication issue) |
 | `bibo:AudioVisualDocument` (38) | `VideoObject` (+ `duration`, `uploadDate`, `thumbnailUrl`, `embedUrl`/`contentUrl`) |
 | `bibo:Document` (49) | `DigitalDocument` |
+| `bibo:Image` (58) | `ImageObject` (photographs) |
 | `bibo:AcademicArticle` (35) | `ScholarlyArticle` |
 | `fabio:BookReview` (178) | `ScholarlyArticle` (+ `about` = the reviewed book) † |
 | `bibo:Chapter` (43) | `Chapter` |
@@ -288,7 +289,7 @@ when present. Every record carries `sameAs` from its `dcterms:identifier` **URI*
 (Wikidata, GeoNames, VIAF …) — opaque internal ids like `iwac-article-0000001` are skipped.
 
 `inLanguage` lists every language the record is in, as BCP 47 tags. `dcterms:language` links
-one of the archive's twelve language records, which keep the ISO 639-1 code in
+one of the archive's thirteen language records, which keep the ISO 639-1 code in
 `dcterms:alternative` (`fr`, `ha`; Dendi its ISO 639-3 `ddn`); Mooré, Kabyè and Spanish hold no
 usable code there and are known by name (`mos`, `kbp`, `es`). A language that resolves to no tag
 is left out rather than emitted as its name. The same tag (`LanguageCode`) fills

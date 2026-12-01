@@ -106,4 +106,37 @@ final class UrlPolicy
         return $origin . ($parts['path'] ?? '/')
             . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
+
+    /**
+     * Pin a URL Omeka built for a file, media or asset. With no
+     * file_store.local.base_uri, Omeka's LocalFactory builds those from the
+     * request's own scheme and Host, so behind a proxy they name the backend.
+     * A root-relative URL, or one on the host the request arrived on, moves to
+     * the public origin; any other host (a CDN, a remote file store) is kept.
+     */
+    public static function publicFileUrl(string $url): string
+    {
+        if ($url === '' || self::publicOrigin() === null) {
+            return $url;
+        }
+        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+            return self::publicUrl($url);
+        }
+        $host = parse_url($url, PHP_URL_HOST);
+        $request = self::requestHost();
+        return is_string($host) && $request !== null && strcasecmp($host, $request) === 0
+            ? self::publicUrl($url)
+            : $url;
+    }
+
+    /** The host the request arrived on, as Laminas's ServerUrl reads it; null outside a web request. */
+    private static function requestHost(): ?string
+    {
+        $raw = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? null;
+        if (!is_string($raw) || $raw === '') {
+            return null;
+        }
+        $host = parse_url('http://' . $raw, PHP_URL_HOST);
+        return is_string($host) && $host !== '' ? $host : null;
+    }
 }
