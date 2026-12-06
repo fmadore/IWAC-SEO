@@ -53,6 +53,7 @@ final class ImageDimensionsTest extends TestCase
         $this->assertNull($dimensions->of('https://islam.zmo.de/files/thumbs/scan.jpg'), 'not a store directory');
         $this->assertNull($dimensions->of('https://islam.zmo.de/files/large/..%2F..%2Fsecret.png'), 'cannot climb out');
         $this->assertNull($dimensions->of('https://islam.zmo.de/files/large/.htaccess'));
+        $this->assertNull($dimensions->of('https://islam.zmo.de/files/large/scan.jpg%00.png'), 'a NUL byte is refused, not thrown on');
         $this->assertNull((new ImageDimensions(null))->of('https://islam.zmo.de/files/large/scan.jpg'), 'no local store');
         $this->assertNull((new ImageDimensions($this->root . '/nowhere'))->of('https://islam.zmo.de/files/large/scan.jpg'));
     }

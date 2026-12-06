@@ -225,6 +225,6 @@ class ZoteroRdf
 
     private function esc(string $text): string
     {
-        return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        return htmlspecialchars(Text::clean($text), ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 }

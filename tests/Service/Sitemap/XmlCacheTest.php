@@ -186,7 +186,6 @@ final class XmlCacheTest extends TestCase
         $document = $cache->remember('k', 3600, static fn (): string => 'rebuilt');
         $this->assertSame('cached', $document->xml);
         $this->assertSame($written, $document->lastModified);
-        $this->assertStringEndsWith('GMT', $document->lastModifiedHeader());
     }
 
     public function testClearRemovesEveryDocument(): void

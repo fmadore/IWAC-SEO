@@ -11,6 +11,19 @@ namespace IwacSeo\Service;
 final class Text
 {
     /**
+     * Make imported text safe for every format the module writes: invalid
+     * UTF-8 is scrubbed (json_encode() fails on it and htmlspecialchars()
+     * returns '') and the C0 control characters XML 1.0 forbids are removed
+     * (one in a Zotero RDF document makes the whole file unparseable). Tab,
+     * line feed and carriage return stay.
+     */
+    public static function clean(string $text): string
+    {
+        $text = mb_scrub($text, 'UTF-8');
+        return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $text) ?? $text;
+    }
+
+    /**
      * Whitespace-normalise and clip to $max characters on a word boundary,
      * with a trailing ellipsis when clipped (meta descriptions).
      */
@@ -142,9 +155,9 @@ final class Text
         }
         if (
             stripos($raw, '<meta') !== false
-            && preg_match('/content\s*=\s*"([^"]+)"/i', $raw, $m)
+            && preg_match('/content\s*=\s*(["\'])(.+?)\1/i', $raw, $m)
         ) {
-            return trim($m[1]);
+            return trim($m[2]);
         }
         // Strip accidental surrounding quotes/markup.
         return trim(strip_tags($raw), " \t\n\r\0\x0B\"'");

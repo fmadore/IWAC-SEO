@@ -5,6 +5,7 @@ namespace IwacSeo\Controller;
 
 use IwacSeo\Controller\Concern\SendsResponses;
 use IwacSeo\Service\Hreflang;
+use IwacSeo\Service\HttpCache;
 use IwacSeo\Service\RobotsTxt;
 use IwacSeo\Service\SettingsGate;
 use IwacSeo\Service\Sitemap\SitemapDocument;
@@ -151,7 +152,8 @@ class SitemapController extends AbstractActionController
         if ($configured === '' || !hash_equals($configured, $requested)) {
             return $this->notFound();
         }
-        return $this->text($configured . "\n");
+        // Short-lived: after a key rotation no cache may go on serving the old one.
+        return $this->text($configured . "\n", ['Cache-Control' => 'public, max-age=' . HttpCache::MAX_AGE]);
     }
 
     // ─── Helpers ────────────────────────────────────────────────────────────
@@ -235,24 +237,31 @@ class SitemapController extends AbstractActionController
 
     /**
      * The XML is already file-cached server-side, so crawlers and any CDN are
-     * told to revalidate rather than refetch for the same window. The document
+     * told to reuse it for the same window, and a revalidation after that
+     * window is answered 304 while the document is unchanged. The document
      * carries its own generation time, so Last-Modified is honest whether it
-     * was served from the cache or built just now.
+     * was served from the cache or built just now; the ETag covers a rebuild
+     * that produced the same bytes.
      */
     private function xml(SitemapDocument $document): Response
     {
-        $headers = ['Last-Modified' => $document->lastModifiedHeader()];
-        $ttl = $this->ttl();
-        if ($ttl > 0) {
-            $headers['Cache-Control'] = 'public, max-age=' . $ttl;
-        }
-        return $this->respond($document->xml, 'application/xml; charset=utf-8', 200, $headers);
+        return $this->respondCacheable(
+            $document->xml,
+            'application/xml; charset=utf-8',
+            (new \DateTimeImmutable())->setTimestamp($document->lastModified),
+            200,
+            [],
+            $this->ttl()
+        );
     }
 
-    private function text(string $body): Response
+    /**
+     * @param array<string,string> $headers extra header lines
+     */
+    private function text(string $body, array $headers = []): Response
     {
         // robots.txt is a directive file, not a document: no X-Robots-Tag.
-        return $this->respond($body, 'text/plain; charset=utf-8', 200, [], false);
+        return $this->respond($body, 'text/plain; charset=utf-8', 200, $headers, false);
     }
 
     private function notFound(): Response

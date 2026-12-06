@@ -62,16 +62,20 @@ trait SendsResponses
      *   Content-* ones go on the 304 too: a cross-origin client revalidating
      *   with its own If-None-Match can read the answer only if it carries
      *   Access-Control-Allow-Origin
+     * @param int $maxAge the public max-age in seconds; 0 sends no Cache-Control
+     *   (the validators still let a client revalidate)
      */
     private function respondCacheable(
         string $body,
         string $contentType,
         ?\DateTimeInterface $modified,
         int $status = 200,
-        array $headers = []
+        array $headers = [],
+        int $maxAge = HttpCache::MAX_AGE
     ): Response {
         $etag = HttpCache::etag($body);
-        $validators = ['Cache-Control' => 'public, max-age=' . HttpCache::MAX_AGE, 'ETag' => $etag];
+        $validators = $maxAge > 0 ? ['Cache-Control' => 'public, max-age=' . $maxAge] : [];
+        $validators['ETag'] = $etag;
         $lastModified = HttpCache::lastModified($modified);
         if ($lastModified !== null) {
             $validators['Last-Modified'] = $lastModified;

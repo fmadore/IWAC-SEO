@@ -78,6 +78,11 @@ final class CitationRecord
      * Join a first/last page pair: "185-209", a single page when they match or
      * only one is present, else null. Static because the same rule applies when
      * reading the pair straight off a resource, before a record exists.
+     *
+     * When either page carries a hyphen of its own ("A-12"), the pair is
+     * joined with an en dash instead ("A-12–A-14"): a hyphen there would leave
+     * the reader of a CSL-JSON or Zotero RDF file no way to tell where the
+     * first page ends.
      */
     public static function joinPages(?string $first, ?string $last): ?string
     {
@@ -85,7 +90,8 @@ final class CitationRecord
             return null;
         }
         if ($first !== null && $last !== null && $last !== $first) {
-            return $first . '-' . $last;
+            $separator = str_contains($first . $last, '-') ? '–' : '-';
+            return $first . $separator . $last;
         }
         return $first ?? $last;
     }

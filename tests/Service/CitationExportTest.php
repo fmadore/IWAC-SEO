@@ -66,6 +66,32 @@ final class CitationExportTest extends TestCase
         $this->assertMatchesRegularExpression('/year\s*= \{2018\}/', $bib);
     }
 
+    /**
+     * The .bib file must read the pages as the "How to cite" panel prints
+     * them: "A-12" is one page, not the range A–12.
+     */
+    public function testBibtexPagesKeepAHyphenatedDesignatorAsOnePage(): void
+    {
+        $pages = fn (array $overrides): string => $this->bibtexField(
+            $this->export->serialize($this->record($overrides), 'bibtex') ?? '',
+            'pages'
+        );
+
+        self::assertSame('{A-12}', $pages(['pageFirst' => 'A-12', 'pageLast' => null]));
+        self::assertSame('{A-12}', $pages(['pageFirst' => 'A-12', 'pageLast' => 'A-12']));
+        self::assertSame('{A-12}--{A-14}', $pages(['pageFirst' => 'A-12', 'pageLast' => 'A-14']));
+        self::assertSame('7', $pages(['pageFirst' => '7', 'pageLast' => null]));
+        // A range typed into one field is still a range.
+        self::assertSame('3--4', $pages(['pageFirst' => '3-4', 'pageLast' => null]));
+        self::assertSame('3--4', $pages(['pageFirst' => '3 – 4', 'pageLast' => null]));
+    }
+
+    private function bibtexField(string $bib, string $field): string
+    {
+        self::assertSame(1, preg_match('/^\s*' . $field . '\s*= \{(.*)\},?$/m', $bib, $m), $bib);
+        return $m[1];
+    }
+
     public function testBibtexUrlIsNotLatexEscaped(): void
     {
         $bib = $this->export->serialize($this->record(), 'bibtex');
@@ -154,6 +180,26 @@ final class CitationExportTest extends TestCase
         $this->assertSame('Fraternité Matin', $item['container-title']);
         $this->assertSame([[2018, 12, 7]], $item['issued']['date-parts']);
         $this->assertSame('3-4', $item['page']);
+        $this->assertSame('3', $item['page-first']);
+    }
+
+    public function testCslJsonKeepsAHyphenatedDesignatorReadable(): void
+    {
+        $item = fn (array $overrides): array => json_decode(
+            $this->export->serialize($this->record($overrides), 'csljson') ?? '',
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        )[0];
+
+        $range = $item(['pageFirst' => 'A-12', 'pageLast' => 'A-14']);
+        $single = $item(['pageFirst' => 'A-12', 'pageLast' => null]);
+
+        $this->assertSame('A-12–A-14', $range['page']);
+        $this->assertSame('A-12', $range['page-first']);
+        $this->assertSame('A-12', $single['page']);
+        $this->assertSame('A-12', $single['page-first']);
+        $this->assertArrayNotHasKey('page-first', $item(['pageFirst' => null, 'pageLast' => null]));
     }
 
     public function testCslJsonInstitutionUsesLiteralName(): void

@@ -50,12 +50,12 @@ final class PingRepository implements PingOutboxInterface
     }
 
     /** @return array<int,array<string,mixed>> */
-    public function claim(int $limit = 200, ?int $now = null): array
+    public function claim(int $limit = PingQueue::CAP, ?int $now = null): array
     {
         $now ??= time();
         $rows = $this->connection->fetchAllAssociative('SELECT * FROM iwac_seo_ping
             WHERE available_at <= :now AND lease_until <= :now AND attempts < :cap
-            ORDER BY available_at, id LIMIT ' . max(1, min($limit, 200)), ['now' => $now, 'cap' => self::MAX_ATTEMPTS]);
+            ORDER BY available_at, id LIMIT ' . max(1, min($limit, PingQueue::CAP)), ['now' => $now, 'cap' => self::MAX_ATTEMPTS]);
         $claimed = [];
         foreach ($rows as $row) {
             $token = bin2hex(random_bytes(16));

@@ -19,7 +19,7 @@ interface PingOutboxInterface
      *
      * @return array<int,array<string,mixed>> the leased rows
      */
-    public function claim(int $limit = 200): array;
+    public function claim(int $limit = PingQueue::CAP): array;
 
     /**
      * Settle leased rows by what IndexNow made of them: delete accepted rows,

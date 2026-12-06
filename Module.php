@@ -233,22 +233,21 @@ class Module extends AbstractModule
 
     public function attachListeners(SharedEventManagerInterface $sharedEventManager): void
     {
-        // Resource show pages — derive meta + JSON-LD from the resource.
-        $resourceControllers = [
-            'Omeka\Controller\Site\Item',
-            'Omeka\Controller\Site\ItemSet',
-            'Omeka\Controller\Site\Media',
-        ];
-        foreach ($resourceControllers as $controller) {
+        // Resource show pages — derive meta + JSON-LD from the resource. The
+        // public site has no item-set show action (/item-set/{id} is
+        // Item::browse), so the item-set controller is listened to for its
+        // browse page only.
+        foreach (['Omeka\Controller\Site\Item', 'Omeka\Controller\Site\Media'] as $controller) {
             $sharedEventManager->attach($controller, 'view.show.after', [$this, 'handleResourceShow']);
+        }
+        foreach (['Omeka\Controller\Site\Item', 'Omeka\Controller\Site\ItemSet', 'Omeka\Controller\Site\Media'] as $controller) {
             $sharedEventManager->attach($controller, 'view.browse.after', [$this, 'handleBrowse']);
         }
 
-        // Static site pages — apply the editor's per-page overrides. The home
-        // page is rendered by the Index controller, so listen there too (the
-        // handler no-ops when no $page is in scope).
+        // Static site pages — apply the editor's per-page overrides. A site's
+        // home page reaches the reader as a Page show: the Index controller
+        // redirects to it, and its own fallback view has no page to read.
         $sharedEventManager->attach('Omeka\Controller\Site\Page', 'view.show.after', [$this, 'handlePageShow']);
-        $sharedEventManager->attach('Omeka\Controller\Site\Index', 'view.show.after', [$this, 'handlePageShow']);
 
         // Every public page — site-wide constants + verification + gap-fill.
         $sharedEventManager->attach('*', 'view.layout', [$this, 'handleLayout']);

@@ -69,7 +69,8 @@ class PingQueue
             $this->dispatcher->dispatch(PingSearchEngines::class);
             $this->settings->set(self::LAST_DISPATCH, $now);
         } catch (\Throwable $e) {
-            // never let SEO bookkeeping break a save
+            // Never let SEO bookkeeping break a save, but say why no ping ran.
+            error_log('IwacSeo: could not dispatch the search-engine ping job: ' . $e->getMessage());
         }
     }
 

@@ -293,7 +293,7 @@ class StructuredData
         // Audiovisual: an ISO-8601 duration and an upload date round out the
         // VideoObject (which schema.org expects for video rich results).
         if ($type === 'VideoObject') {
-            $duration = self::duration($this->firstString($resource, ['dcterms:extent']));
+            $duration = $this->extentDuration($resource);
             if ($duration !== null) {
                 $data['duration'] = $duration;
             }
@@ -325,7 +325,7 @@ class StructuredData
                     }
                 }
             }
-            $duration = self::duration($this->firstString($resource, ['dcterms:extent']));
+            $duration = $this->extentDuration($resource);
             if ($duration !== null) {
                 $data['duration'] = $duration;
             }
@@ -657,6 +657,12 @@ class StructuredData
             && preg_match('/^PT(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?$/D', $extent) === 1
             ? $extent
             : null;
+    }
+
+    /** A recording's dcterms:extent as a schema.org duration, or null. */
+    private function extentDuration(AbstractResourceEntityRepresentation $resource): ?string
+    {
+        return self::duration($this->firstString($resource, ['dcterms:extent']));
     }
 
     /**

@@ -18,6 +18,10 @@ final class CitationRecordTest extends TestCase
         $this->assertSame('209', CitationRecord::joinPages(null, '209'));
         $this->assertSame('7', CitationRecord::joinPages('7', '7'));
         $this->assertNull(CitationRecord::joinPages(null, null));
+        // A hyphen inside a page designator: the range takes an en dash.
+        $this->assertSame('A-12–A-14', CitationRecord::joinPages('A-12', 'A-14'));
+        $this->assertSame('A-12–13', CitationRecord::joinPages('A-12', '13'));
+        $this->assertSame('A-12', CitationRecord::joinPages('A-12', 'A-12'));
 
         $record = new CitationRecord(id: 1, kind: CitationKind::Article, pageFirst: '3', pageLast: '9');
         $this->assertSame('3-9', $record->pageRange());

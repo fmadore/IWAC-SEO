@@ -150,9 +150,9 @@ final class CitationExport
         }
         $this->addField($fields, 'volume', $record->volume);
         $this->addField($fields, 'number', $record->number ?? $record->issue);
-        $pages = $record->pageRange();
+        $pages = $this->bibtexPages($record);
         if ($pages !== null) {
-            $fields['pages'] = $this->bibtexEscape(preg_replace('/[-–]+/u', '--', $pages) ?? $pages);
+            $fields['pages'] = $pages;
         }
         // DOI/URL are verbatim fields — do NOT LaTeX-escape them (the French site
         // slug "afrique_ouest" carries an underscore biber must read literally).
@@ -212,6 +212,37 @@ final class CitationExport
             }
         }
         return implode(' and ', $out);
+    }
+
+    /**
+     * The pages field, read the way the "How to cite" panel reads the record
+     * ({@see CitationFormatter::pages()}): a first and a different last page
+     * are a range, in TeX's "--"; a single stored value is a range only when
+     * it is two plain numbers ("3-4"). Any other hyphen belongs to the page
+     * designator ("A-12"), which biblatex would print as a range dash, so such
+     * a page is braced to keep it literal.
+     */
+    private function bibtexPages(CitationRecord $record): ?string
+    {
+        $first = $record->pageFirst;
+        $last = $record->pageLast;
+        if ($first !== null && $last !== null && $first !== $last) {
+            return $this->bibtexPage($first) . '--' . $this->bibtexPage($last);
+        }
+        $single = $first ?? $last;
+        if ($single === null) {
+            return null;
+        }
+        if (preg_match('/^\s*(\d+)\s*[-–—]+\s*(\d+)\s*$/u', $single, $m)) {
+            return $m[1] . '--' . $m[2];
+        }
+        return $this->bibtexPage($single);
+    }
+
+    private function bibtexPage(string $page): string
+    {
+        $escaped = $this->bibtexEscape($page);
+        return preg_match('/[-–—]/u', $page) ? '{' . $escaped . '}' : $escaped;
     }
 
     private function bibtexEscape(string $text): string
@@ -358,6 +389,11 @@ final class CitationExport
         if ($pages !== null) {
             $item['page'] = $pages;
         }
+        // The first page on its own, so no reader has to split the range.
+        $firstPage = $record->pageFirst ?? $record->pageLast;
+        if ($firstPage !== null) {
+            $item['page-first'] = $firstPage;
+        }
         $date = $record->issued->csl();
         if ($date) {
             $item['issued'] = $date;
@@ -394,6 +430,7 @@ final class CitationExport
         return json_encode(
             [$item],
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR
         ) . "\n";
     }
 

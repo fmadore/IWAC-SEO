@@ -49,7 +49,11 @@ final class ImageDimensions
         }
         // One path segment, decoded, that cannot climb out of its directory.
         $name = rawurldecode($m[2]);
-        if ($name === '' || $name[0] === '.' || str_contains($name, '/') || str_contains($name, '\\')) {
+        if (
+            $name === '' || $name[0] === '.' || str_contains($name, '/') || str_contains($name, '\\')
+            // is_file() throws on a NUL byte rather than answering false.
+            || str_contains($name, "\0")
+        ) {
             return null;
         }
         $file = rtrim($this->basePath, '/\\') . '/' . $m[1] . '/' . $name;

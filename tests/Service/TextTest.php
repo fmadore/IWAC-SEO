@@ -211,4 +211,24 @@ final class TextTest extends TestCase
     {
         $this->assertSame('', Text::extractToken('   '));
     }
+
+    public function testExtractTokenFromASingleQuotedMetaTag(): void
+    {
+        $this->assertSame('AbC123xyz', Text::extractToken("<meta name='google-site-verification' content='AbC123xyz' />"));
+    }
+
+    public function testCleanRemovesWhatXmlForbidsAndKeepsLineBreaks(): void
+    {
+        $this->assertSame("Le Hadj\t2018\nsuite\r\n", Text::clean("Le\x00 Hadj\x0B\t2018\x1F\nsuite\x7F\r\n"));
+        $this->assertSame('Côte d’Ivoire', Text::clean('Côte d’Ivoire'), 'valid UTF-8 is untouched');
+    }
+
+    public function testCleanScrubsInvalidUtf8SoEveryEncoderCanWriteIt(): void
+    {
+        $clean = Text::clean("Fraternit\xE9 Matin");
+
+        $this->assertTrue(mb_check_encoding($clean, 'UTF-8'));
+        $this->assertNotFalse(json_encode($clean));
+        $this->assertNotSame('', htmlspecialchars($clean, ENT_XML1 | ENT_QUOTES, 'UTF-8'));
+    }
 }

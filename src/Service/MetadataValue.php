@@ -22,12 +22,12 @@ final class MetadataValue
             return null;
         }
         if ($linked !== null) {
-            $text = trim(strip_tags((string) $linked->displayTitle()));
+            $text = trim(strip_tags(Text::clean((string) $linked->displayTitle())));
         } else {
             // An empty label ('' rather than null) falls back to the URI too.
-            $text = trim(strip_tags((string) $value->value()));
+            $text = trim(strip_tags(Text::clean((string) $value->value())));
             if ($text === '') {
-                $text = trim(strip_tags((string) $value->uri()));
+                $text = trim(strip_tags(Text::clean((string) $value->uri())));
             }
         }
         return $text !== '' ? $text : null;

@@ -19,10 +19,4 @@ final class SitemapDocument
         public readonly int $lastModified,
     ) {
     }
-
-    /** The value for an HTTP Last-Modified header. */
-    public function lastModifiedHeader(): string
-    {
-        return gmdate('D, d M Y H:i:s', $this->lastModified) . ' GMT';
-    }
 }

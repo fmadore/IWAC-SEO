@@ -3,6 +3,21 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
+## 1.7.2 — 2026-12-06
+
+From the December 2026 repository audit.
+
+- The sitemaps now answer a crawler's revalidation with `304 Not Modified` while the document is unchanged. They already sent `Last-Modified`, but every `If-Modified-Since` got the whole document again, item chunks included; they now also carry an `ETag`. `Cache-Control` still follows the sitemap cache lifetime setting.
+- Control characters and invalid UTF-8 in imported metadata are removed before anything is written. One such byte in a title or abstract made the Zotero RDF served through unAPI unreadable, or dropped the item page's whole JSON-LD block without a trace. A JSON-LD block that still cannot be encoded is now logged.
+- The BibTeX download keeps a page designator with a hyphen ("A-12") as one page, braced so biblatex prints it as written, as the "How to cite" panel does. It used to become `A--12`, the range A–12. Two plain numbers in one field ("3-4") are still a range.
+- A page range whose pages carry a hyphen of their own is joined with an en dash in the CSL-JSON download and the Zotero RDF (`A-12–A-14`, not `A-12-A-14`), and the CSL-JSON item now also gives the first page alone (`page-first`).
+- A Google or Bing verification tag pasted with single quotes (`content='…'`) is now read; only double quotes were recognised, and the token was dropped.
+- The IndexNow key file is served with a five-minute `Cache-Control`, so a cache cannot go on serving an old key after a rotation.
+- An image URL with an encoded NUL byte no longer causes a server error while the share-card size is read.
+- A failed dispatch of the search-engine ping job is logged instead of being ignored.
+- Two event listeners that never fire under Omeka S 4.2 were removed: the item-set show page (the public site has none; `/item-set/{id}` is an item browse) and the Index controller's show page (it redirects to the home page, which is a Page).
+- New tests cover the ACL rules (anonymous access to the sitemap, unAPI and citation endpoints; editors and above on the admin SEO screens) and the sitemap's conditional requests.
+
 ## 1.7.1 — 2026-12-01
 
 From the December 2026 audit.

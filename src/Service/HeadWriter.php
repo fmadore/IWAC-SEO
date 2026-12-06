@@ -208,14 +208,20 @@ final class HeadWriter
     /** @param array<mixed> $data A JSON-LD document. */
     public function jsonLd(PhpRenderer $view, array $data): void
     {
-        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_PRETTY_PRINT);
-        if ($json !== false) {
-            // application/ld+json must not be wrapped in HeadScript's JS
-            // CDATA/comment guard. Make that exception local to this entry:
-            // setAutoEscape(false) changes the shared helper and would also
-            // disable escaping for scripts appended later by the theme.
-            $view->headScript()->appendScript($json, 'application/ld+json', ['noescape' => true]);
+        $json = json_encode(
+            $data,
+            JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+        if ($json === false) {
+            // Not silent: a page that loses its structured data should say why.
+            error_log('IwacSeo: JSON-LD not written: ' . json_last_error_msg());
+            return;
         }
+        // application/ld+json must not be wrapped in HeadScript's JS
+        // CDATA/comment guard. Make that exception local to this entry:
+        // setAutoEscape(false) changes the shared helper and would also
+        // disable escaping for scripts appended later by the theme.
+        $view->headScript()->appendScript($json, 'application/ld+json', ['noescape' => true]);
     }
 
     /**
