@@ -20,6 +20,11 @@ updates:
     cooldown:
       default-days: 5
     groups:
+      # Advisory fixes arrive as one PR per run, apart from the routine group.
+      actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       actions:
         patterns: ["*"]
 
@@ -36,5 +41,10 @@ updates:
     cooldown:
       default-days: 5
     groups:
+      # Advisory fixes arrive as one PR per run, apart from the routine group.
+      composer-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       dev-tools:
         patterns: ["*"]
