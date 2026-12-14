@@ -26,7 +26,7 @@ to publish the parts that are not public.
   linking to a private record. Anything that gets a private record,
   value or page into a public response is in scope.
 - **Public endpoints are read-only.** `/sitemap*.xml`, `/robots.txt`,
-  `/{key}.txt`, `/cite/…` and `/unapi` are open to anonymous visitors and change
+  `/llms.txt`, `/{key}.txt`, `/cite/…` and `/unapi` are open to anonymous visitors and change
   nothing. The admin SEO screens are restricted by Omeka's ACL to editors and
   above (`Module::onBootstrap()`).
 - **Archive text is untrusted.** Titles, descriptions and names are curated

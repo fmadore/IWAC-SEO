@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace IwacSeo\Test\Config;
 
+use IwacSeo\Service\LlmsTxt;
 use IwacSeo\Service\RobotsTxt;
 use PHPUnit\Framework\TestCase;
 
@@ -14,6 +15,7 @@ use PHPUnit\Framework\TestCase;
  *     structured_data:array{class_types:array<int,string>},
  *     citation:array{class_kinds:array<int,string>},
  *     robots:array{disallow:string[],allow:string[]},
+ *     llms:array{sections:array<string,array<array<string,string>>>},
  *     hreflang:array{
  *         sites:array<string,string>,
  *         x_default:string,
@@ -96,6 +98,32 @@ final class InstanceConfigTest extends TestCase
                 $seen[$siteSlug][$pageSlug] = true;
             }
         }
+    }
+
+    /**
+     * The renderer drops a malformed link silently, so a typo in the
+     * configured guide would vanish from /llms.txt without a trace: every
+     * configured link must survive, and every one must land on a crawlable path.
+     */
+    public function testEveryConfiguredLlmsLinkIsRendered(): void
+    {
+        $llms = new LlmsTxt($this->config['llms']);
+        self::assertTrue($llms->isConfigured());
+        $body = $llms->render('https://islam.zmo.de', true);
+        $robots = new RobotsTxt($this->config['robots']['disallow'], $this->config['robots']['allow']);
+
+        $configured = 0;
+        foreach ($this->config['llms']['sections'] as $links) {
+            foreach ($links as $link) {
+                $configured++;
+                $url = str_starts_with($link['url'], '/') ? 'https://islam.zmo.de' . $link['url'] : $link['url'];
+                self::assertStringContainsString('](' . $url . ')', $body, $link['title']);
+                if (str_starts_with($link['url'], '/')) {
+                    self::assertTrue($robots->allows($link['url']), $link['url'] . ' is disallowed in robots.txt');
+                }
+            }
+        }
+        self::assertSame($configured, preg_match_all('/^- \[/m', $body));
     }
 
     public function testSitemapChunkSizeRespectsTheProtocolLimit(): void

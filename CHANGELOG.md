@@ -3,6 +3,10 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
+## 1.8.0 — 2026-12-14
+
+- `/llms.txt`, a short guide for AI agents that land on the site ([llmstxt.org](https://llmstxt.org/)). It says what the collection covers and how to read it: most material is in French, coverage is uneven, part of the full text is withheld, some fields are AI-generated. It also links the machine interfaces an agent would otherwise not find: the MCP server, the Omeka API, the IIIF manifests, the citation exports, the Hugging Face dataset and the sitemap. The text lives in `config/instance.config.php` (`iwac_seo.llms`), and the sitemap link disappears while the sitemap is switched off.
+
 ## 1.7.2 — 2026-12-06
 
 From the December 2026 repository audit.

@@ -79,6 +79,102 @@ return [
                 '/s/*/item-set/*?page=',
             ],
         ],
+        // /llms.txt (llmstxt.org): what an AI agent on the site should know
+        // and where the machine interfaces are. English, as the format
+        // expects; the notes say the material itself is mostly French. A url
+        // starting with `/` is made absolute on the public host; a link with
+        // `'requires' => 'sitemap'` is dropped while the sitemap is off. The
+        // MCP server's own discovery documents are nginx's (IWAC-docker:
+        // /.well-known/ard.json → /mcp/server-card); this file only points.
+        'llms' => [
+            'title'   => 'Islam West Africa Collection (IWAC)',
+            'summary' => 'An open-access digital collection at the Leibniz-Zentrum Moderner Orient (ZMO), Berlin, '
+                . 'on Islam and Muslims in Benin, Burkina Faso, Côte d’Ivoire, Niger, Nigeria and Togo: '
+                . 'newspaper articles, Islamic publications, documents, audiovisual recordings, photographs, '
+                . 'academic references, and an index of persons, organisations, places, events and subjects.',
+            'notes' => [
+                'Prefer the MCP server or the APIs below to scraping the HTML pages.',
+                'Most material is in French: search in French (Tabaski, Korité, Maouloud, confrérie, charia). '
+                    . 'The site has an English and a French interface over the same records.',
+                'Coverage is uneven by country, period and language. Counts describe what the collection holds, '
+                    . 'not how common something was; absence from the collection is not evidence of absence.',
+                'Full text is withheld for part of the collection for copyright reasons and is not served by any '
+                    . 'public endpoint; metadata and summaries remain searchable.',
+                'Summaries, sentiment scores and some entity links are AI-generated (record pages label the '
+                    . 'summaries). Treat them as annotations, not as statements of the sources.',
+                'Cite a record by its page URL (for example /s/westafrica/item/{id}); ready-made citations are '
+                    . 'listed below.',
+            ],
+            'sections' => [
+                'Machine access' => [
+                    [
+                        'title' => 'MCP server',
+                        'url'   => '/mcp',
+                        'notes' => 'public, read-only, no authentication (streamable HTTP): keyword and semantic '
+                            . 'search, full records, distributions over time, place and topic',
+                    ],
+                    [
+                        'title' => 'MCP server card',
+                        'url'   => '/mcp/server-card',
+                        'notes' => 'name, version and supported protocol versions',
+                    ],
+                    [
+                        'title' => 'Hugging Face dataset',
+                        'url'   => 'https://huggingface.co/datasets/fmadore/islam-west-africa-collection',
+                        'notes' => 'the public collection as Parquet, one subset per kind of material',
+                    ],
+                    [
+                        'title' => 'Omeka S REST API',
+                        'url'   => '/api/items?fulltext_search=Tabaski',
+                        'notes' => 'read-only JSON-LD for anonymous clients: /api/items/{id}, /api/item_sets, '
+                            . '/api/media; Omeka S query parameters apply',
+                    ],
+                    [
+                        'title' => 'IIIF Presentation 3 manifests',
+                        'url'   => '/iiif/3/2231/manifest',
+                        'notes' => 'one per item at /iiif/3/{id}/manifest (version 2 at /iiif/2/{id}/manifest)',
+                    ],
+                    [
+                        'title' => 'Citation exports',
+                        'url'   => '/cite/2231/csljson',
+                        'notes' => 'any item as /cite/{id}/csljson, /cite/{id}/bibtex or /cite/{id}/ris; '
+                            . 'Zotero also reads the unAPI endpoint at /unapi',
+                    ],
+                ],
+                'Website' => [
+                    [
+                        'title' => 'English site',
+                        'url'   => '/s/westafrica/',
+                    ],
+                    [
+                        'title' => 'French site',
+                        'url'   => '/s/afrique_ouest/',
+                    ],
+                    [
+                        'title' => 'Search',
+                        'url'   => '/s/westafrica/search',
+                        'notes' => 'full-text and faceted search (French: /s/afrique_ouest/recherche)',
+                    ],
+                    [
+                        'title'    => 'Sitemap',
+                        'url'      => '/sitemap.xml',
+                        'notes'    => 'every public record and page',
+                        'requires' => 'sitemap',
+                    ],
+                ],
+                'Optional' => [
+                    [
+                        'title' => 'IWAC vocabulary',
+                        'url'   => '/ontology/iwac',
+                        'notes' => 'the collection’s own RDF terms, in Turtle',
+                    ],
+                    [
+                        'title' => 'MCP server source code',
+                        'url'   => 'https://github.com/fmadore/iwac-mcp-server',
+                    ],
+                ],
+            ],
+        ],
         'structured_data' => [
             // schema.org @type per Omeka **resource class** id. IWAC dispatches
             // on class, not template: template 8 historically held both newspaper

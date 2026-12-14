@@ -6,6 +6,7 @@ namespace IwacSeo\Test\Integration;
 use IwacSeo\Controller\SitemapController;
 use IwacSeo\Service\HttpCache;
 use IwacSeo\Service\Hreflang;
+use IwacSeo\Service\LlmsTxt;
 use IwacSeo\Service\RobotsTxt;
 use IwacSeo\Service\SettingsGate;
 use IwacSeo\Service\Sitemap\SitemapDocument;
@@ -89,6 +90,31 @@ final class SitemapControllerTest extends TestCase
         self::assertSame('max-age=' . HttpCache::MAX_AGE . ', public', $this->header($response, 'Cache-Control'));
     }
 
+    public function testLlmsTxtIsServedOnThePublicHostAndDropsTheSitemapWhileItIsOff(): void
+    {
+        $llms = [
+            'title' => 'IWAC',
+            'sections' => ['Website' => [
+                ['title' => 'Home', 'url' => '/s/afrique_ouest/'],
+                ['title' => 'Sitemap', 'url' => '/sitemap.xml', 'requires' => 'sitemap'],
+            ]],
+        ];
+        $on = $this->dispatch(['action' => 'llms'], [], [], $llms);
+        $off = $this->dispatch(['action' => 'llms'], [], ['iwac_seo_sitemap_enabled' => '0'], $llms);
+
+        self::assertSame(200, $on->getStatusCode());
+        self::assertSame('text/plain; charset=utf-8', $this->header($on, 'Content-Type'));
+        self::assertSame('noindex', $this->header($on, 'X-Robots-Tag'));
+        self::assertStringContainsString("- [Home](https://islam.zmo.de/s/afrique_ouest/)\n", $on->getContent());
+        self::assertStringContainsString('(https://islam.zmo.de/sitemap.xml)', $on->getContent());
+        self::assertStringNotContainsString('sitemap.xml', $off->getContent());
+    }
+
+    public function testLlmsTxtIs404WithoutConfiguration(): void
+    {
+        self::assertSame(404, $this->dispatch(['action' => 'llms'])->getStatusCode());
+    }
+
     private function header(Response $response, string $name): ?string
     {
         $header = $response->getHeaders()->get($name);
@@ -99,8 +125,9 @@ final class SitemapControllerTest extends TestCase
      * @param array<string,string> $route
      * @param array<string,string> $headers request headers
      * @param array<string,string> $values module settings
+     * @param array<mixed> $llms the `iwac_seo.llms` map
      */
-    private function dispatch(array $route, array $headers = [], array $values = []): Response
+    private function dispatch(array $route, array $headers = [], array $values = [], array $llms = []): Response
     {
         $generator = $this->createStub(SitemapGenerator::class);
         $generator->method('buildItems')->willReturn(new SitemapDocument('<urlset/>', self::GENERATED));
@@ -122,6 +149,7 @@ final class SitemapControllerTest extends TestCase
             new SettingsGate($settings),
             new Hreflang(['enabled' => false]),
             new RobotsTxt(),
+            new LlmsTxt($llms),
         );
         $url = $this->createStub(Url::class);
         $url->method('fromRoute')->willReturn('https://islam.zmo.de/s/afrique_ouest');

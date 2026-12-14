@@ -35,6 +35,7 @@ It is self-contained, with no third-party runtime Composer dependencies or theme
 | **og:image** | The large thumbnail of the item's primary media (the page scan / cover); falls back to a site-wide default share image. With it, `og:image:alt` / `twitter:image:alt` — the picture's own alt text as Omeka resolves it, else the record's title (the default image is described as itself or as the site, never as the record) — and `og:image:width` / `og:image:height` when the file sits in Omeka's local store, read from its header so a card can be laid out before the image loads. |
 | **XML sitemap** | `/sitemap.xml` index → `/sitemap-pages.xml`, `/sitemap-item-sets.xml`, `/sitemap-items-{n}.xml` (5,000 items per file by default). Public resources only, with `<lastmod>`, `<changefreq>`, `<priority>`. Cached. |
 | **robots.txt** | `/robots.txt` disallowing `/admin`, the query variants of the search and browse pages (facets, filters, sorts — clean pagination stays crawlable; `iwac_seo.robots`), and pointing crawlers at the sitemap. The staging switch uses page-level `noindex`, which crawlers can fetch. |
+| **llms.txt** | `/llms.txt` ([llmstxt.org](https://llmstxt.org/)): a short Markdown guide for AI agents — what the collection is, how to read it (French material, uneven coverage, withheld full text, AI-generated fields), and links to the MCP server, the Omeka API, IIIF, the citation exports and the Hugging Face dataset. The words are instance data (`iwac_seo.llms`); the sitemap link is dropped while the sitemap is off. 404 when unconfigured. |
 | **Google Search Console** | Paste the verification snippet in the module config; the `<meta name="google-site-verification">` tag is injected site-wide. |
 | **IndexNow ping** | Optionally notifies Bing/Yandex when public content changes (durable, throttled batches and retries). |
 
@@ -606,7 +607,7 @@ IwacSeo/
 │   └── instance.config.php          # IWAC data: class maps + page translations
 ├── src/
 │   ├── Controller/
-│   │   ├── SitemapController.php     # /sitemap*.xml, /robots.txt, /{key}.txt
+│   │   ├── SitemapController.php     # /sitemap*.xml, /robots.txt, /llms.txt, /{key}.txt
 │   │   ├── UnapiController.php       # /unapi -> Zotero RDF
 │   │   ├── CitationController.php    # /cite/{id}/{format}, /cite/page/{id}/{format} -> BibTeX/RIS/CSL-JSON
 │   │   ├── Admin/SeoController.php   # dashboard + static-page table
@@ -644,6 +645,7 @@ IwacSeo/
 │       ├── PingOutcome.php           # accepted / retry / refused, from that status
 │       ├── IndexNowKey.php           # the one definition of a well-formed key
 │       ├── RobotsTxt.php             # robots.txt body + Google's longest-match check
+│       ├── LlmsTxt.php               # llms.txt body from iwac_seo.llms
 │       ├── SettingsGate.php          # typed reads over the iwac_seo_* settings
 │       ├── OmekaJsonLdEmbed.php      # public sites still carrying Omeka's own JSON-LD
 │       ├── UrlPolicy.php             # canonical/query policy, pinned public origin
@@ -661,7 +663,8 @@ IwacSeo/
 
 1. `curl -s https://islam.zmo.de/sitemap.xml | head` → a `<sitemapindex>`; the child sitemaps
    list `<url>` entries with `<lastmod>`.
-2. `curl -s https://islam.zmo.de/robots.txt` → `Disallow: /admin/`, the `/s/*/search?`-style query rules and a `Sitemap:` line.
+2. `curl -s https://islam.zmo.de/robots.txt` → `Disallow: /admin/`, the `/s/*/search?`-style query rules and a `Sitemap:` line;
+   `curl -s https://islam.zmo.de/llms.txt` → `# Islam West Africa Collection (IWAC)` and absolute links to `/mcp`, `/api/items` and the dataset.
 3. View-source an item page (`/s/afrique_ouest/item/2231`): confirm `<title>`, `description`,
    `og:*`, `twitter:*`, `<link rel="canonical">` and an `application/ld+json` block. Validate
    the JSON-LD with the [Rich Results Test](https://search.google.com/test/rich-results).

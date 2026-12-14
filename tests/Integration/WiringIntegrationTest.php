@@ -135,6 +135,7 @@ final class WiringIntegrationTest extends TestCase
             SiteResolver::class,
             Hreflang::class,
             RobotsTxt::class,
+            \IwacSeo\Service\LlmsTxt::class,
             ZoteroRdf::class,
         ];
         foreach ($dependencies as $class) {
@@ -205,6 +206,7 @@ final class WiringIntegrationTest extends TestCase
             '/sitemap.xml' => [SitemapController::class, 'sitemapIndex'],
             '/sitemap-items-3.xml' => [SitemapController::class, 'items'],
             '/robots.txt' => [SitemapController::class, 'robots'],
+            '/llms.txt' => [SitemapController::class, 'llms'],
             '/unapi' => [UnapiController::class, 'unapi'],
             '/cite/42/ris' => [CitationController::class, 'item'],
             '/cite/page/7/bibtex' => [CitationController::class, 'page'],

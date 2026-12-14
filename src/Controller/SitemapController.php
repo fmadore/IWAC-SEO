@@ -6,6 +6,7 @@ namespace IwacSeo\Controller;
 use IwacSeo\Controller\Concern\SendsResponses;
 use IwacSeo\Service\Hreflang;
 use IwacSeo\Service\HttpCache;
+use IwacSeo\Service\LlmsTxt;
 use IwacSeo\Service\RobotsTxt;
 use IwacSeo\Service\SettingsGate;
 use IwacSeo\Service\Sitemap\SitemapDocument;
@@ -24,6 +25,7 @@ use Omeka\Api\Representation\SiteRepresentation;
  *   /sitemap-item-sets.xml     item-set browse pages
  *   /sitemap-items-{n}.xml     items, chunked at iwac_seo.sitemap.item_chunk_size
  *   /robots.txt                points crawlers at the sitemap
+ *   /llms.txt                  guides AI agents to the machine interfaces
  *   /{indexnow-key}.txt        IndexNow ownership key
  */
 class SitemapController extends AbstractActionController
@@ -38,6 +40,7 @@ class SitemapController extends AbstractActionController
         private readonly SettingsGate $settings,
         private readonly Hreflang $hreflang,
         private readonly RobotsTxt $robots,
+        private readonly LlmsTxt $llms,
     ) {
     }
 
@@ -143,6 +146,22 @@ class SitemapController extends AbstractActionController
         $site = $this->resolveSite();
         $sitemap = $this->sitemapEnabled() && $site ? $this->hostUrl($site) . '/sitemap.xml' : null;
         return $this->text($this->robots->render($sitemap));
+    }
+
+    public function llmsAction(): Response
+    {
+        $site = $this->resolveSite();
+        if (!$site || !$this->llms->isConfigured()) {
+            return $this->notFound();
+        }
+        // A document, so noindex like the module's other machine-readable
+        // files: it should not compete with the home page in search results.
+        return $this->respond(
+            $this->llms->render($this->hostUrl($site), $this->sitemapEnabled()),
+            'text/plain; charset=utf-8',
+            200,
+            ['Cache-Control' => 'public, max-age=' . HttpCache::MAX_AGE]
+        );
     }
 
     public function indexNowKeyAction(): Response

@@ -5,6 +5,7 @@ namespace IwacSeo\Service\Controller;
 
 use IwacSeo\Controller\SitemapController;
 use IwacSeo\Service\Hreflang;
+use IwacSeo\Service\LlmsTxt;
 use IwacSeo\Service\RobotsTxt;
 use IwacSeo\Service\SitemapGenerator;
 use IwacSeo\Service\SiteResolver;
@@ -22,6 +23,7 @@ final class SitemapControllerFactory implements FactoryInterface
             $container->get(SettingsGate::class),
             $container->get(Hreflang::class),
             $container->get(RobotsTxt::class),
+            $container->get(LlmsTxt::class),
         );
     }
 }

@@ -38,6 +38,7 @@ return $instance + [
             Service\SiteResolver::class     => Service\SiteResolverFactory::class,
             Service\SettingsGate::class    => Service\SettingsGateFactory::class,
             Service\RobotsTxt::class       => Service\RobotsTxtFactory::class,
+            Service\LlmsTxt::class         => Service\LlmsTxtFactory::class,
             Service\OmekaJsonLdEmbed::class => Service\OmekaJsonLdEmbedFactory::class,
             Service\ImageDimensions::class  => Service\ImageDimensionsFactory::class,
             Service\Signposting::class      => Service\SignpostingFactory::class,
@@ -144,6 +145,15 @@ return $instance + [
                 'options' => [
                     'route'    => '/robots.txt',
                     'defaults' => ['controller' => Controller\SitemapController::class, 'action' => 'robots'],
+                ],
+            ],
+            // A guide for AI agents to the collection and its machine
+            // interfaces (llmstxt.org); the words are `iwac_seo.llms`.
+            'iwac-seo-llms' => [
+                'type'    => Literal::class,
+                'options' => [
+                    'route'    => '/llms.txt',
+                    'defaults' => ['controller' => Controller\SitemapController::class, 'action' => 'llms'],
                 ],
             ],
             // unAPI resolver. Item pages advertise it via <link rel="unapi-server">
