@@ -13,6 +13,8 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    assignees:
+      - fmadore
     schedule:
       interval: monthly
     cooldown:
@@ -27,6 +29,8 @@ updates:
   # that two landing in the same month stay a single PR.
   - package-ecosystem: composer
     directory: /
+    assignees:
+      - fmadore
     schedule:
       interval: monthly
     cooldown:
