@@ -3,7 +3,7 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
-## Unreleased
+## 1.9.1 — 2026-12-16
 
 - **Fix: record and site links were empty on the clean URLs** (1.9.0). Modules that bootstrap before IWAC SEO (Internationalisation) ask `Omeka\Status` whether the request is a site request; Status routes the request itself to answer, and memoizes the answer. The bare slugs were configured only in IWAC SEO's own `onBootstrap`, so at that moment `/<slug>/…` matched no site route, `isSiteRequest()` stayed `false` for the whole request, and every `url()` on the page came back `null`: empty item, item-set and value links, an empty Mirador block, and a 500 on every public page with IWAC-theme 2.44/2.45 (`rtrim()` on `null` in its web-app manifest). `Module::init()` now configures the public URLs at bootstrap priority 10000, ahead of every module's `onBootstrap`.
 
