@@ -18,8 +18,8 @@ class InspectionTest(unittest.TestCase):
         self.assertIn("unexpected noindex", live.validate(broken, {"url": "https://example.org/"})[1])
 
     def test_live_html_requires_each_language_version(self):
-        url = "https://islam.zmo.de/s/westafrica/item/2231"
-        fr = "https://islam.zmo.de/s/afrique_ouest/item/2231"
+        url = "https://islam.zmo.de/westafrica/item/iwac-article-0000001"
+        fr = "https://islam.zmo.de/afrique_ouest/item/iwac-article-0000001"
         links = (
             '<link rel="alternate" hreflang="fr" href="' + fr + '">'
             '<link rel="alternate" hreflang="en" href="' + url + '">'
@@ -37,8 +37,18 @@ class InspectionTest(unittest.TestCase):
 
     def test_expected_alternates_follow_the_record_url(self):
         self.assertEqual(
-            {"fr": "https://islam.zmo.de/s/afrique_ouest/item-set/7", "en": "https://islam.zmo.de/s/westafrica/item-set/7"},
-            live.expected_alternates({"url": "https://islam.zmo.de/s/westafrica/item-set/7"}),
+            {"fr": "https://islam.zmo.de/afrique_ouest/item-set/iwac-collection-0000012",
+             "en": "https://islam.zmo.de/westafrica/item-set/iwac-collection-0000012"},
+            live.expected_alternates({"url": "https://islam.zmo.de/westafrica/item-set/iwac-collection-0000012"}),
+        )
+        self.assertEqual(
+            {"fr": "https://islam.zmo.de/afrique_ouest/media/7", "en": "https://islam.zmo.de/westafrica/media/7"},
+            live.expected_alternates({"url": "https://islam.zmo.de/westafrica/media/7"}),
+        )
+        # The prefixed form, as a site served with /s/ still prints it.
+        self.assertEqual(
+            {"fr": "https://islam.zmo.de/s/afrique_ouest/item/7", "en": "https://islam.zmo.de/s/westafrica/item/7"},
+            live.expected_alternates({"url": "https://islam.zmo.de/s/westafrica/item/7"}),
         )
         self.assertEqual({}, live.expected_alternates({"url": "https://example.org/"}))
         self.assertEqual({"fr": "https://x/fr"}, live.expected_alternates({"url": "https://x/en", "alternates": {"fr": "https://x/fr"}}))

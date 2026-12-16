@@ -35,6 +35,57 @@ it. A URL Google indexed before the rule appeared keeps its entry until it drops
 Search Console lists such URLs as "Indexed, though blocked by robots.txt", remove the rule
 for that pattern until their `noindex` has been seen, then restore it.
 
+The rules are written in Omeka's `/s/*/…` form. For each site served without the prefix
+(`iwac_seo.urls.bare_slugs`) every such rule is also printed as `/<slug>/…`, so the bare
+paths carry the same crawl policy. The `/s/` rules stay: other sites still use the prefix,
+and the old query variants of the two IWAC sites should not be fetched just to be redirected.
+A plain old record or page URL is not disallowed, so crawlers do reach its `301`.
+
+## Public URLs: launch checklist
+
+Version 1.9 serves item and item-set pages at their IWAC identifier and the two IWAC sites
+without `/s/` (README, "Public URLs"); every old URL answers one `301`. Before installing the
+release on the server, and right after:
+
+1. **Web server.** Nothing in the Apache or nginx configuration, or in a reverse proxy or CDN
+   in front of it, may match on `/s/`: rewrites, `Location` blocks, cache rules, access
+   restrictions, rate limits, or a redirect of the host root to `/s/afrique_ouest/`. Grep the
+   site configuration and `.htaccess` for `/s/`. A host-root redirect should name
+   `/afrique_ouest/` (the old target still works, through one more hop). Paths `/afrique_ouest`
+   and `/westafrica` must reach Omeka's front controller like any other path.
+2. **No clash with a real directory.** Omeka's root must not contain a file or directory named
+   `afrique_ouest` or `westafrica`, which the web server would serve instead of Omeka.
+3. **Identifiers.** Open **Admin → SEO**, section *IWAC identifiers*. Duplicates should be zero
+   (only the lowest id reaches a shared identifier; fix the others before launch). Records
+   without an identifier keep numeric URLs; assigning one later moves the record to its
+   identifier URL, with a `301` from the numeric one. **Changing** an identifier that has been
+   published breaks its old identifier URL (a 404, not a redirect): treat identifiers as
+   permanent.
+4. **Smoke test** after installing, on both sites: an item page by identifier (200), its old
+   `/s/…/item/<id>?lr_page=2` (one `301`, query kept), an item-set page, a media page
+   (`/afrique_ouest/media/<id>`), a static page, the search page, `/admin` and
+   `/api/items/<id>` (unchanged), and `curl -I -X POST` an old URL (no `301`). View the
+   page source of an item: canonical, `og:url`, hreflang, `citation_public_url` and the unAPI
+   `abbr` should all name the identifier URL. Fetch `/sitemap.xml` and one item chunk.
+5. **Theme and modules.** Open an item page and check the language switcher, the map
+   (Mapping), the viewer (Mirador), the search box and the visualisation blocks. Anything that
+   builds a URL by hand with `/s/` or reads an id out of the address bar is the place to look
+   if one of them misbehaves.
+6. **Search engines.** The sitemap carries the new URLs (its cache is keyed on the URL
+   switches, so the first request after the upgrade rebuilds it). The upgrade does **not**
+   submit anything to IndexNow, and the module has no bulk-submit command: engines learn the
+   new URLs from the sitemap and from the `301`s they meet while recrawling. In Search Console,
+   resubmit `/sitemap.xml` and watch *Pages* for a few weeks: old URLs move to "Page with
+   redirect", the new ones to "Indexed". Do not use the change-of-address tool (same host).
+7. **Monitors.** `config/search-console-urls.json` lists the sentinels in the new form, so the
+   live-SEO and Search Console runs go red between merging this change and installing the
+   release (the new URLs 404 on the old module). Install promptly, or re-run them afterwards.
+
+To turn either change off, see README, "Settings: a contract other modules read": an override
+in `config/local.config.php` switches the routes, the redirects, the sitemap, robots.txt and
+llms.txt together. Turning `bare_slugs` off after launch sends the bare URLs to 404, not to
+`/s/`, so do it only before search engines have learned them.
+
 ## Omeka's own JSON-LD embed
 
 Omeka S core writes each resource's whole API representation into every public show

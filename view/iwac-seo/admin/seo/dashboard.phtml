@@ -19,6 +19,8 @@
  * @var array{kind:string,missing:string[],styles:array<string,array<string,string>>}|null $citationPreview
  * @var array{pending:int,failed:int} $queueCounts
  * @var string|null $originError
+ * @var bool $identifierUrls
+ * @var array{shared:array<string,list<array{id:int,type:string}>>,missing:array{items:int,item_sets:int}}|null $identifierReport
  */
 
 $this->headLink()->appendStylesheet($this->assetUrl('css/admin.css', 'IwacSeo'));
@@ -164,6 +166,35 @@ $configureUrl = $this->url('admin/default', ['controller' => 'module', 'action' 
                     — <?php echo $this->escapeHtml($page->title()); ?>
                 </li>
             <?php endforeach; ?>
+        <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if ($identifierReport !== null): ?>
+    <h2><?php echo $this->translate('IWAC identifiers'); ?></h2>
+    <p><?php echo $identifierUrls
+        ? $this->translate('Item and item-set pages are addressed by their IWAC identifier.')
+        : $this->translate('Identifier URLs are off: item and item-set pages keep their numeric URLs.'); ?></p>
+    <p><?php echo sprintf(
+        $this->translate('Public records without an IWAC identifier: %1$s items, %2$s item sets. Their URLs stay numeric until one is assigned.'),
+        '<strong>' . number_format($identifierReport['missing']['items']) . '</strong>',
+        '<strong>' . number_format($identifierReport['missing']['item_sets']) . '</strong>'
+    ); ?></p>
+    <?php if (!count($identifierReport['shared'])): ?>
+    <p><?php echo $this->translate('No IWAC identifier is carried by more than one record.'); ?></p>
+    <?php else: ?>
+    <h3><?php echo $this->translate('Identifiers carried by more than one record'); ?></h3>
+    <p><?php echo $this->translate('Only the record with the lowest ID is reached at the identifier URL; the others keep their numeric URL. Give each of them its own identifier.'); ?></p>
+    <ul class="iwac-seo-links">
+        <?php foreach ($identifierReport['shared'] as $identifier => $records): ?>
+            <li>
+                <code><?php echo $this->escapeHtml((string) $identifier); ?></code> —
+                <?php echo implode(', ', array_map(fn (array $record): string => $this->hyperlink(
+                    '#' . $record['id'],
+                    $this->url('admin/id', ['controller' => $record['type'] === 'item_sets' ? 'item-set' : 'item', 'id' => $record['id']])
+                ), $records)); ?>
+            </li>
         <?php endforeach; ?>
     </ul>
     <?php endif; ?>

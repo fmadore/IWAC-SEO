@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace IwacSeo\Controller;
 
 use IwacSeo\Controller\Concern\SendsResponses;
+use IwacSeo\Router\RecordUrl;
 use IwacSeo\Service\ResourceUrl;
 use IwacSeo\Service\SettingsGate;
 use IwacSeo\Service\SiteResolver;
@@ -32,7 +33,9 @@ use Omeka\Settings\SiteSettings;
  * The RDF and both format lists carry an ETag and may be cached for five
  * minutes; the RDF also carries the item's last change as Last-Modified.
  *
- * The RDF reads in the language of the site the id names (`/s/{slug}/item/…`),
+ * The RDF reads in the language of the site the id names (`/s/{slug}/item/…`,
+ * or `/{slug}/item/…` for a site served without the prefix; the id may be
+ * numeric or an IWAC identifier, {@see RecordUrl}),
  * as the /cite downloads read in their `?site=`'s: an English page must not
  * hand Zotero the French abstract.
  *
@@ -100,12 +103,13 @@ class UnapiController extends AbstractActionController
         if (!UrlPolicy::isOwnHost($id, $this->httpRequest()->getUri()->getHost())) {
             return null;
         }
-        if (!preg_match('#/item/(\d+)#', $id, $m)) {
+        $record = RecordUrl::item($id);
+        if ($record === null) {
             return null;
         }
 
         try {
-            $item = $this->api->read('items', (int) $m[1])->getContent();
+            $item = $this->api->read('items', $record['id'])->getContent();
         } catch (\Omeka\Api\Exception\NotFoundException | \Omeka\Api\Exception\PermissionDeniedException $e) {
             return null;
         }
@@ -124,7 +128,8 @@ class UnapiController extends AbstractActionController
      */
     private function locale(string $id): ?string
     {
-        $site = preg_match('~/s/([^/?#]+)/item/[0-9]+~', $id, $m) ? $this->siteResolver->publicSite(rawurldecode($m[1])) : null;
+        $record = RecordUrl::item($id);
+        $site = $record !== null ? $this->siteResolver->publicSite($record['site']) : null;
         $site ??= $this->siteResolver->defaultSite();
         return $site !== null ? ViewLocale::forSite($this->siteSettings, $this->settings, $site) : null;
     }

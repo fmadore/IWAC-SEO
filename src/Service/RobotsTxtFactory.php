@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace IwacSeo\Service;
 
+use IwacSeo\Router\PublicUrls;
 use Laminas\ServiceManager\Factory\FactoryInterface;
 use Psr\Container\ContainerInterface;
 
@@ -14,10 +15,12 @@ final class RobotsTxtFactory implements FactoryInterface
      */
     public function __invoke(ContainerInterface $container, $requestedName, ?array $options = null): RobotsTxt
     {
-        $robots = $container->get('Config')['iwac_seo']['robots'] ?? [];
+        $config = (array) $container->get('Config');
+        $robots = $config['iwac_seo']['robots'] ?? [];
         return new RobotsTxt(
             is_array($robots['disallow'] ?? null) ? $robots['disallow'] : [],
-            is_array($robots['allow'] ?? null) ? $robots['allow'] : []
+            is_array($robots['allow'] ?? null) ? $robots['allow'] : [],
+            PublicUrls::settings($config)['bare_slugs']
         );
     }
 }

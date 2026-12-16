@@ -8,10 +8,14 @@ import re
 import sys
 from urllib.request import Request, urlopen
 
-# Each IWAC site and its language. A record keeps its id on both sites, so a
-# sentinel's language versions follow from its URL alone.
+# Each IWAC site and its language. A record keeps its id (and its IWAC
+# identifier, which is what item and item-set URLs carry) on both sites, so a
+# sentinel's language versions follow from its URL alone. The two IWAC sites
+# are served without Omeka's /s/ prefix; any other site keeps it.
 SITE_LANGUAGES = {"afrique_ouest": "fr", "westafrica": "en"}
-RECORD_PATH = re.compile(r"^(https?://[^/]+/s/)([^/]+)(/(?:item|item-set|media)/\d+)$")
+RECORD_PATH = re.compile(
+    r"^(https?://[^/]+/(?:s/)?)([^/]+)(/(?:item|item-set|media)/(?:\d+|iwac-[a-z]+-\d{7}))$"
+)
 
 
 class Head(HTMLParser):

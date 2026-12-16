@@ -26,7 +26,11 @@ declare(strict_types=1);
 
 namespace IwacSeo;
 
+use IwacSeo\Router\CanonicalRedirect;
+use IwacSeo\Router\IwacIdentifier;
+use IwacSeo\Router\PublicUrls;
 use IwacSeo\Service\HeadMetadata;
+use IwacSeo\Service\IdentifierLookup;
 use IwacSeo\Service\PageSeoStore;
 use IwacSeo\Service\PingQueue;
 use IwacSeo\Service\ResourceUrl;
@@ -229,6 +233,23 @@ class Module extends AbstractModule
             [Acl::ROLE_EDITOR, Acl::ROLE_SITE_ADMIN, Acl::ROLE_GLOBAL_ADMIN],
             [Controller\Admin\SeoController::class]
         );
+
+        // Public URLs: the routes read their policy from here (they cannot
+        // be handed a service), and a non-canonical public request is
+        // redirected once it is routed. Priority 0 runs after the router and
+        // after Omeka's own route listeners (all at 1).
+        $services = $event->getApplication()->getServiceManager();
+        if ($services->has('Config')) {
+            PublicUrls::configureFromConfig(
+                (array) $services->get('Config'),
+                $services->has(IdentifierLookup::class) ? $services->get(IdentifierLookup::class) : null
+            );
+        }
+        $event->getApplication()->getEventManager()->attach(
+            MvcEvent::EVENT_ROUTE,
+            [CanonicalRedirect::class, 'onRoute'],
+            0
+        );
     }
 
     public function attachListeners(SharedEventManagerInterface $sharedEventManager): void
@@ -243,6 +264,13 @@ class Module extends AbstractModule
         foreach (['Omeka\Controller\Site\Item', 'Omeka\Controller\Site\ItemSet', 'Omeka\Controller\Site\Media'] as $controller) {
             $sharedEventManager->attach($controller, 'view.browse.after', [$this, 'handleBrowse']);
         }
+
+        // Identifier URLs: look up the identifiers of a page's records in one
+        // query, before the template prints a link per record.
+        foreach (['Omeka\Api\Adapter\ItemAdapter', 'Omeka\Api\Adapter\ItemSetAdapter'] as $adapter) {
+            $sharedEventManager->attach($adapter, 'api.search.post', [$this, 'prefetchIdentifiers']);
+        }
+        $sharedEventManager->attach('Omeka\Api\Adapter\ItemAdapter', 'api.read.post', [$this, 'prefetchItemPageIdentifiers']);
 
         // Static site pages — apply the editor's per-page overrides. A site's
         // home page reaches the reader as a Page show: the Index controller
@@ -368,6 +396,74 @@ class Module extends AbstractModule
         $this->addLinkHeader($headMetadata->signposts());
     }
 
+    // ─── API listeners: identifier prefetch ─────────────────────────────────
+
+    /**
+     * After an item or item-set search on a public page, load the identifiers
+     * of every record found at once: the browse template then prints 25–100
+     * links without a query each.
+     * @param AnyEvent $event
+     */
+    public function prefetchIdentifiers(EventInterface $event): void
+    {
+        if (!$this->prefetchWanted()) {
+            return;
+        }
+        $request = $event->getParam('request');
+        $response = $event->getParam('response');
+        $type = $request instanceof ApiRequest ? $request->getResource() : null;
+        $content = is_object($response) && method_exists($response, 'getContent') ? $response->getContent() : null;
+        if (!in_array($type, [IwacIdentifier::ITEMS, IwacIdentifier::ITEM_SETS], true) || !is_array($content)) {
+            return;
+        }
+        $ids = [];
+        foreach ($content as $entity) {
+            if (is_object($entity) && method_exists($entity, 'getId')) {
+                $ids[] = (int) $entity->getId();
+            }
+        }
+        try {
+            PublicUrls::prefetch($type, $ids);
+        } catch (\Throwable $e) {
+            // A failed prefetch only costs the per-link lookups it would have saved.
+        }
+    }
+
+    /**
+     * An item page links its linked records and its item sets: load their
+     * identifiers with the item's own.
+     * @param AnyEvent $event
+     */
+    public function prefetchItemPageIdentifiers(EventInterface $event): void
+    {
+        if (!$this->prefetchWanted()) {
+            return;
+        }
+        $response = $event->getParam('response');
+        $entity = is_object($response) && method_exists($response, 'getContent') ? $response->getContent() : null;
+        if (!is_object($entity) || !method_exists($entity, 'getId')) {
+            return;
+        }
+        try {
+            $this->getServiceLocator()->get(IdentifierLookup::class)->prefetchItemPage((int) $entity->getId());
+        } catch (\Throwable $e) {
+            // as above
+        }
+    }
+
+    /** Only public pages print record links in bulk; admin and the REST API do not. */
+    private function prefetchWanted(): bool
+    {
+        if (!PublicUrls::identifierUrlsActive()) {
+            return false;
+        }
+        try {
+            return (bool) $this->getServiceLocator()->get('Omeka\Status')->isSiteRequest();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     // ─── API listener: queue IndexNow pings ─────────────────────────────────
 
     /**
@@ -440,6 +536,8 @@ class Module extends AbstractModule
         }
 
         $this->invalidateSitemap();
+        // The save may have given the record its identifier, or changed it.
+        $this->forgetIdentifier($event->getTarget(), $entity);
 
         $queue = $services->get(PingQueue::class);
         if (!$queue->isEnabled()) {
@@ -467,6 +565,20 @@ class Module extends AbstractModule
                 'url' => $url,
                 'exception' => $error,
             ]);
+        }
+    }
+
+    /** Drop what the identifier lookup memoised for a saved item or item set. */
+    private function forgetIdentifier(mixed $adapter, object $entity): void
+    {
+        $type = is_object($adapter) && method_exists($adapter, 'getResourceName') ? $adapter->getResourceName() : null;
+        if (!in_array($type, [IwacIdentifier::ITEMS, IwacIdentifier::ITEM_SETS], true) || !method_exists($entity, 'getId')) {
+            return;
+        }
+        try {
+            $this->getServiceLocator()->get(IdentifierLookup::class)->forget($type, (int) $entity->getId());
+        } catch (\Throwable $e) {
+            // nothing memoised to drop
         }
     }
 

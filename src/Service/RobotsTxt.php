@@ -14,6 +14,12 @@ namespace IwacSeo\Service;
  * their noindex for any crawler that ignores robots.txt, and the records they
  * list are reached through the sitemap.
  *
+ * Rules are written in core's form, starting `/s/` + `*` + `/`. For each site
+ * served without the prefix (`iwac_seo.urls.bare_slugs`) such a rule is
+ * repeated as `/<slug>/…`, so the bare paths are covered as the prefixed ones
+ * are. The prefixed rules stay: they still cover any site that keeps the
+ * prefix, and a legacy URL they block is only a query variant that redirects.
+ *
  * {@see allows()} answers "may a crawler fetch this path?" with Google's
  * precedence, so tests can prove that landing pages, pagination and every
  * sitemap URL stay crawlable under whatever the configuration says.
@@ -32,11 +38,41 @@ final class RobotsTxt
     /**
      * @param array<mixed> $disallow path patterns (`*` = any characters, `$` = end)
      * @param array<mixed> $allow    exceptions to $disallow, e.g. clean pagination
+     * @param list<string> $bareSlugs sites served at /<slug>/ rather than /s/<slug>/
      */
-    public function __construct(array $disallow = [], array $allow = [])
+    public function __construct(array $disallow = [], array $allow = [], array $bareSlugs = [])
     {
-        $this->disallow = array_values(array_unique(array_merge(self::CORE_DISALLOW, self::clean($disallow))));
-        $this->allow = self::clean($allow);
+        $this->disallow = array_values(array_unique(array_merge(
+            self::CORE_DISALLOW,
+            self::withBarePaths(self::clean($disallow), $bareSlugs)
+        )));
+        $this->allow = self::withBarePaths(self::clean($allow), $bareSlugs);
+    }
+
+    /**
+     * Each pattern under any site's `/s/` prefix, followed by its `/<slug>/…`
+     * twin per bare slug.
+     *
+     * @param string[] $patterns
+     * @param list<string> $bareSlugs
+     * @return string[]
+     */
+    private static function withBarePaths(array $patterns, array $bareSlugs): array
+    {
+        $out = [];
+        foreach ($patterns as $pattern) {
+            $out[$pattern] = $pattern;
+            if (!str_starts_with($pattern, '/s/*/')) {
+                continue;
+            }
+            foreach ($bareSlugs as $slug) {
+                if (is_string($slug) && preg_match('/^[a-zA-Z0-9_-]+$/D', $slug) === 1) {
+                    $bare = '/' . $slug . substr($pattern, 4);
+                    $out[$bare] = $bare;
+                }
+            }
+        }
+        return array_values($out);
     }
 
     public function render(?string $sitemapUrl): string

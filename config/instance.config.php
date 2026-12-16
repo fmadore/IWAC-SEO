@@ -21,6 +21,22 @@ namespace IwacSeo;
 
 return [
     'iwac_seo' => [
+        // Public URLs. Other modules read these two keys from the merged
+        // config to know what the routes print (README, "Public URLs"); they
+        // are the routes' only source, so an override here or in Omeka's
+        // config/local.config.php switches the routes and the readers alike.
+        'urls' => [
+            // Item and item-set pages at /item/iwac-article-0000123 and
+            // /item-set/iwac-collection-0000012 instead of the Omeka id; the
+            // numeric URL answers 301. Media, and records without an `iwac-`
+            // identifier, keep their numeric URL.
+            'identifier_urls' => true,
+            // Sites served at /<slug>/… instead of /s/<slug>/…; /s/<slug>/…
+            // answers 301. A list: to empty it from local.config.php, which
+            // merges lists by appending, write
+            // 'bare_slugs' => new \Laminas\Stdlib\ArrayUtils\MergeReplaceKey([]).
+            'bare_slugs' => ['afrique_ouest', 'westafrica'],
+        ],
         'sitemap' => [
             'item_chunk_size' => 5000,
             // Emit an <image:image> entry (the item's primary-media large
@@ -102,8 +118,8 @@ return [
                     . 'public endpoint; metadata and summaries remain searchable.',
                 'Summaries, sentiment scores and some entity links are AI-generated (record pages label the '
                     . 'summaries). Treat them as annotations, not as statements of the sources.',
-                'Cite a record by its page URL (for example /s/westafrica/item/{id}); ready-made citations are '
-                    . 'listed below.',
+                'Cite a record by the canonical URL of its page, the one its <link rel="canonical"> names; '
+                    . 'ready-made citations are listed below.',
             ],
             'sections' => [
                 'Machine access' => [

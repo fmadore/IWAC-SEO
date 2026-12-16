@@ -53,6 +53,8 @@ final class AclIntegrationTest extends TestCase
         $services->setService('SharedEventManager', new SharedEventManager());
         $application = $this->createStub(Application::class);
         $application->method('getServiceManager')->willReturn($services);
+        // The canonical-URL redirect listener attaches here.
+        $application->method('getEventManager')->willReturn(new \Laminas\EventManager\EventManager());
         $event = new MvcEvent();
         $event->setApplication($application);
 

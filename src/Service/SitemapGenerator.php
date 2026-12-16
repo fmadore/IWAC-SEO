@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace IwacSeo\Service;
 
+use IwacSeo\Router\IwacIdentifier;
+use IwacSeo\Router\PublicUrls;
 use IwacSeo\Service\Sitemap\SitemapDocument;
 use IwacSeo\Service\Sitemap\SitemapRepositoryInterface;
 use IwacSeo\Service\Sitemap\UrlsetWriter;
@@ -19,7 +21,9 @@ use IwacSeo\Service\Sitemap\XmlCache;
  *
  * URL construction is intentionally string-based (the caller passes the
  * already-canonical host and site roots) rather than invoking the URL helper
- * thousands of times.
+ * thousands of times. The id position follows the routes' own rule,
+ * {@see PublicUrls::resourceKey()}: the IWAC identifier when identifier URLs
+ * are on, prefetched a chunk at a time.
  */
 class SitemapGenerator
 {
@@ -163,8 +167,10 @@ class SitemapGenerator
             $ttl,
             function () use ($siteUrl, $siteId, $altBases, $xDefaultBase): string {
                 $urls = [];
-                foreach ($this->repository->fetchItemSets($siteId) as $row) {
-                    $path = '/item-set/' . (int) $row['id'];
+                $rows = $this->repository->fetchItemSets($siteId);
+                PublicUrls::prefetch(IwacIdentifier::ITEM_SETS, array_map(static fn (array $row): int => (int) $row['id'], $rows));
+                foreach ($rows as $row) {
+                    $path = '/item-set/' . rawurlencode(PublicUrls::resourceKey(IwacIdentifier::ITEM_SETS, (int) $row['id']));
                     $urls[] = [
                         'loc'        => $siteUrl . $path,
                         'lastmod'    => UrlsetWriter::w3cDate($row['modified'] ?? null),
@@ -213,8 +219,10 @@ class SitemapGenerator
                 $imageBase = $withImages ? $this->imageBase($siteUrl) : null;
 
                 $urls = [];
-                foreach ($this->repository->fetchItems($siteId, ($chunk - 1) * $size, $size, $withImages) as $row) {
-                    $path = '/item/' . (int) $row['id'];
+                $rows = $this->repository->fetchItems($siteId, ($chunk - 1) * $size, $size, $withImages);
+                PublicUrls::prefetch(IwacIdentifier::ITEMS, array_map(static fn (array $row): int => (int) $row['id'], $rows));
+                foreach ($rows as $row) {
+                    $path = '/item/' . rawurlencode(PublicUrls::resourceKey(IwacIdentifier::ITEMS, (int) $row['id']));
                     $url = [
                         'loc'        => $siteUrl . $path,
                         'lastmod'    => UrlsetWriter::w3cDate($row['modified'] ?? null),
@@ -295,14 +303,15 @@ class SitemapGenerator
     /**
      * The public base URI of stored files: the configured file_store base_uri,
      * else "{site base}/files" derived from the site URL (works for root and
-     * sub-directory installs alike, since the /s/{slug} suffix is stripped).
+     * sub-directory installs alike, since the /s/{slug} or bare /{slug}
+     * suffix is stripped).
      */
     private function imageBase(string $siteUrl): string
     {
         if ($this->fileBaseUri !== null && $this->fileBaseUri !== '') {
             return rtrim($this->fileBaseUri, '/');
         }
-        return preg_replace('#/s/[^/]+$#', '', $siteUrl) . '/files';
+        return preg_replace('#/(?:s/)?[^/]+$#', '', $siteUrl) . '/files';
     }
 
     /**
@@ -334,7 +343,9 @@ class SitemapGenerator
      */
     private function key(int $siteId, string $type, string $origin = ''): string
     {
-        return 'v2-' . substr(hash('sha256', $origin . serialize($this->config) . $this->fileBaseUri), 0, 16)
+        // The URL policy is in the key: switching identifier URLs on or off
+        // must not serve documents built under the other setting.
+        return 'v2-' . substr(hash('sha256', $origin . serialize($this->config) . $this->fileBaseUri . PublicUrls::fingerprint()), 0, 16)
             . '-site-' . $siteId . '-' . $type;
     }
 

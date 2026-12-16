@@ -203,8 +203,18 @@ class SitemapController extends AbstractActionController
 
     private function siteUrl(SiteRepresentation $site): string
     {
+        return $this->siteBase($site->slug());
+    }
+
+    /**
+     * A site's root URL as the `site` route builds it (`/s/{slug}`, or the
+     * bare `/{slug}` for a site in iwac_seo.urls.bare_slugs), without a
+     * trailing slash.
+     */
+    private function siteBase(string $slug): string
+    {
         return rtrim(
-            \IwacSeo\Service\UrlPolicy::publicUrl($this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true])),
+            \IwacSeo\Service\UrlPolicy::publicUrl($this->url()->fromRoute('site', ['site-slug' => $slug], ['force_canonical' => true])),
             '/'
         );
     }
@@ -216,7 +226,7 @@ class SitemapController extends AbstractActionController
 
     /**
      * Per-language site bases for hreflang annotations in the sitemap, e.g.
-     * ['lang' => 'fr', 'base' => 'https://host/s/afrique_ouest']. Each shared
+     * ['lang' => 'fr', 'base' => 'https://host/afrique_ouest']. Each shared
      * resource has the same path under every base. Empty when hreflang is off.
      *
      * @return array<int,array{lang:string,base:string}>
@@ -226,10 +236,9 @@ class SitemapController extends AbstractActionController
         if (!$this->hreflang->isEnabled()) {
             return [];
         }
-        $host = $this->hostUrl($site);
         $bases = [];
         foreach ($this->hreflang->sites() as $slug => $lang) {
-            $bases[] = ['lang' => (string) $lang, 'base' => $host . '/s/' . $slug];
+            $bases[] = ['lang' => (string) $lang, 'base' => $this->siteBase((string) $slug)];
         }
         return $bases;
     }
@@ -240,7 +249,7 @@ class SitemapController extends AbstractActionController
             return null;
         }
         $slug = $this->hreflang->xDefaultSlug();
-        return $slug !== null ? $this->hostUrl($site) . '/s/' . $slug : null;
+        return $slug !== null ? $this->siteBase($slug) : null;
     }
 
     /** Memoised: every action reads it for the build and again for the header. */

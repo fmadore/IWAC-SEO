@@ -24,6 +24,7 @@ It is self-contained, with no third-party runtime Composer dependencies or theme
 
 | Area | Detail |
 |---|---|
+| **Public URLs** | Item and item-set pages are addressed by their IWAC identifier (`/afrique_ouest/item/iwac-article-0000123`), and the two IWAC sites are served without Omeka's `/s/` prefix. Every old URL answers with one `301` to the new one. Both switchable. See [Public URLs](#public-urls). |
 | **Meta tags** | `<title>`, `<meta name="description">`, canonical link on every public page. |
 | **Open Graph / Twitter** | `og:title/description/image/type/url/site_name/locale` + `twitter:card/title/description/image/site` so shared links render a rich preview. Every indexable page also carries `robots: max-image-preview:large`, so Google may show its image at full width in Search and Discover rather than as a small thumbnail (dropped on `noindex` pages). |
 | **schema.org JSON-LD** | Per-resource structured data typed from the resource **class** (Person, Place, Organization, DefinedTerm, NewsArticle, PublicationIssue, the scholarly reference types, VideoObject …), plus `WebSite` on the home page and `BreadcrumbList` on resource pages. |
@@ -145,7 +146,10 @@ cache so it rebuilds on the next request. The coverage report separates the two 
 be wrong about its translations: **broken alternate links** — a `page_pairs` row naming a
 counterpart that is not a public page, so the alternate 404s — and **pages with no pair**, which
 simply emit none. Broken is listed first because it is the worse of the two. It also warns when the stored IndexNow key cannot match the `/{key}.txt`
-route (non-hex) and would fail verification.
+route (non-hex) and would fail verification. Under **IWAC identifiers** it reports whether
+identifier URLs are on, how many public items and item sets have no `iwac-` identifier (their
+URLs stay numeric), and every identifier carried by more than one record, with a link to each —
+only the lowest id is reached at the identifier URL.
 
 ---
 
@@ -406,7 +410,8 @@ that Zotero's *Embedded Metadata* translator reads (verified against `translator
 So the **primary-source** kinds (newspaper article, periodical issue, document, audiovisual,
 photograph) additionally expose [**unAPI**](https://www.zotero.org/support/dev/exposing_metadata):
 each page carries `<link rel="unapi-server" href="/unapi">` and `<abbr class="unapi-id">`, and
-`/unapi?id={url}&format=rdf_zotero` serves the item as **Zotero RDF**. Zotero ranks the unAPI
+`/unapi?id={url}&format=rdf_zotero` serves the item as **Zotero RDF**. The `id` is the item's
+page URL in any form the routes serve (with or without `/s/`, numeric id or IWAC identifier). Zotero ranks the unAPI
 translator (priority 300) **above** Embedded Metadata (400), so the Connector imports the RDF
 instead of scraping the meta tags — which lets the module set every field exactly:
 
@@ -522,6 +527,107 @@ its 4 KB buffer, so links beyond the cap stay in the head only. A failure to add
 
 ---
 
+## Public URLs
+
+Two changes to the URLs Omeka prints, decided for IWAC and switchable separately:
+
+| | Omeka's URL | IWAC's URL |
+|---|---|---|
+| Item | `/s/afrique_ouest/item/12345` | `/afrique_ouest/item/iwac-article-0000123` |
+| Item set | `/s/westafrica/item-set/456` | `/westafrica/item-set/iwac-collection-0000012` |
+| Media, pages, browse, search, module pages | `/s/westafrica/…` | `/westafrica/…` (numeric ids unchanged) |
+
+**The identifier** is the record's `dcterms:identifier` value matching
+`iwac-(article|issue|video|document|image|reference|index)-NNNNNNN` (items) or
+`iwac-collection-NNNNNNN` (item sets), seven digits. Index and reference records carry other
+identifiers on the same property (Wikidata, ORCID …): the `iwac-` value is chosen, never the
+first. Media have none and stay numeric, and so does any record without one, with no redirect.
+Only a public value counts (a private one would otherwise appear in a URL), and an identifier
+carried by two records belongs to the lower id; the other keeps its numeric URL. The dashboard
+lists such duplicates.
+
+**Every old URL keeps working.** `/s/afrique_ouest/item/12345?lr_page=2` answers one `301` (not
+two) to `/afrique_ouest/item/iwac-article-0000123?lr_page=2`, the query string carried over
+byte for byte. So do a numeric id that has an identifier, an identifier in capitals, and any
+path under `/s/<slug>/` of the two sites. Only `GET` and `HEAD` are redirected; a `POST` to an
+old URL is served where it lands. Admin, the REST API and the module's own host-root routes are
+never redirected. Any other site keeps `/s/<slug>`.
+
+### How it is built: match liberally, assemble canonically, redirect the difference
+
+Omeka and every module build a public link through the router (`$resource->siteUrl()`,
+`$this->url('site/…')`, `$resource->link()`, the `hyperlink` helper), so the change lives in the
+routes, and nothing that prints a link needed to change:
+
+- `Router\SiteRoute` replaces the type of core's `site` route (core's options, defaults and
+  child routes, other modules' children included, are kept). It matches `/s/<slug>` as core
+  does, and `/<slug>` for a listed slug; it assembles the bare form for a listed slug, and
+  `/s/<slug>` for any other.
+- `Router\ResourceIdRoute` (`site/resource-id`, `/:controller/:id[/:action]`) and
+  `Router\ItemSetRoute` (`site/item-set`, `/item-set/:item-set-id`, which
+  `ItemSetRepresentation::siteUrl()` uses and `/item-set/…` matches) accept a numeric id or an
+  identifier in the id position, case-insensitively, and hand core's controllers the numeric
+  id. They print the identifier for an item's or an item set's `show` page; media, other
+  actions and records without an identifier assemble as core does. An identifier of the wrong
+  kind (a collection under `/item/`) or one no record carries is a 404.
+- A request reached through a non-canonical form is marked in its route match, and
+  `Router\CanonicalRedirect`, on `MvcEvent::EVENT_ROUTE`, answers `301`. A non-canonical id
+  (marked only by this module's id routes) is fixed by assembling the matched route, which
+  fixes the prefix in the same step. A legacy prefix alone is fixed by cutting the `/s` segment
+  out of the request path right after the router's base URL, and nothing else: it can be set
+  under any module's child of `site`, and such routes need not survive a match-and-assemble
+  round trip (Regex, Wildcard, optional segments, a default action spelled out).
+- `Service\IdentifierLookup` reads Omeka's `value` table directly (both directions, no table of
+  its own, so a value written outside the API is never stale), memoised per request. A browse
+  page prefetches its records' identifiers on `api.search.post`, an item page its linked
+  records and item sets on `api.read.post`: two queries for a page of 25–100 links, not one
+  per link.
+- Routes are built by Laminas's route plugin manager and cannot be handed a service, so
+  `Module::onBootstrap()` gives them the policy and the lookup through the static
+  `Router\PublicUrls`. Without it (unit tests, a bare router) they behave exactly like core's.
+  Background jobs and the IndexNow drain bootstrap the application, so the sitemap and IndexNow
+  URLs carry identifiers too.
+
+### Settings: a contract other modules read
+
+Both switches are instance data in `config/instance.config.php`, read from the merged
+application config — the one source of truth; the routes keep no copy of their own:
+
+```php
+'iwac_seo' => [
+    'urls' => [
+        'identifier_urls' => true,                         // bool
+        'bare_slugs'      => ['afrique_ouest', 'westafrica'], // list of site slugs
+    ],
+],
+```
+
+| Key | Type | Effect |
+|---|---|---|
+| `iwac_seo.urls.identifier_urls` | bool | Item and item-set pages by IWAC identifier. Absent or `false`: numeric ids, as Omeka. |
+| `iwac_seo.urls.bare_slugs` | list of slugs | Sites served at `/<slug>` instead of `/s/<slug>`. Absent or empty: `/s/` for every site, as Omeka. |
+
+With both off the module routes exactly as Omeka does. To override on a server, set the keys in
+Omeka's `config/local.config.php`, which is merged last. A boolean replaces; a list is
+**appended to** by Laminas's merge, so emptying or replacing `bare_slugs` needs `MergeReplaceKey`:
+
+```php
+return [
+    'iwac_seo' => ['urls' => [
+        'identifier_urls' => false,
+        'bare_slugs' => new \Laminas\Stdlib\ArrayUtils\MergeReplaceKey([]),
+    ]],
+];
+```
+
+Other modules (IwacSearch, IwacVisualizations) may read these keys from the merged config
+(`$services->get('Config')['iwac_seo']['urls'] ?? []`) as a soft dependency, treating an absent
+key as off. They should not need to: a record's canonical URL is
+`$resource->siteUrl($siteSlug, true)` and a site's base URL is
+`$this->url('site', ['site-slug' => $slug], ['force_canonical' => true])`, both from the router.
+Code that builds `'/s/' . $slug` by hand, or parses an id out of a path, does not follow the
+switches.
+
 ## Bilingual SEO (hreflang)
 
 IWAC is the same collection under two Omeka sites — `afrique_ouest` (fr) and `westafrica`
@@ -534,7 +640,8 @@ IWAC is the same collection under two Omeka sites — `afrique_ouest` (fr) and `
   an `x-default` (the French site, matching the host-root redirect) — so Google serves the
   right language and treats the pair as one set instead of duplicate content.
   - **Resources** (items, item sets, media) are shared across both sites under the same
-    `o:id`, so the alternate is just the same path under the other site slug — fully automatic.
+    `o:id` (and IWAC identifier), so the alternate is just the same path under the other site
+    slug — fully automatic.
     An item set's page carries them on its clean URL only; its filtered, sorted or later pages
     are variants with their own canonical, and an alternate must name the page's canonical.
   - **Static pages** have different slugs per language (`accueil`/`home`, `a-propos`/`about` …);
@@ -572,6 +679,10 @@ Configure the language map, `x_default` and page pairs under `iwac_seo.hreflang`
   navigation, so menu order and depth set the priority).
 * `/sitemap-item-sets.xml` — public item-set browse pages.
 * `/sitemap-items-{n}.xml` — public items, defaulting to 5,000 URLs per file.
+
+Item and item-set `<loc>` entries use the identifier URL and the bare site prefix whenever the
+routes do (see [Public URLs](#public-urls)); the cache is keyed on both switches, so changing
+one rebuilds the files rather than serving the old form.
 * `/sitemap-pages-{site-slug}.xml` — other public language sites, including untranslated pages; pages marked `noindex` are excluded.
 
 Each item entry also carries an **`<image:image>`** element (the primary media's large
@@ -614,6 +725,8 @@ IwacSeo/
 │   │   └── Concern/SendsResponses.php  # shared XML/text/file response plumbing, cache validators
 │   ├── Form/{ConfigForm,PageSeoForm}.php
 │   ├── Job/PingSearchEngines.php
+│   ├── Router/                       # public URLs: SiteRoute, ResourceIdRoute, ItemSetRoute,
+│   │                                 #   CanonicalRedirect, PublicUrls (policy), RecordUrl, IwacIdentifier
 │   ├── View/Helper/Citation.php      # iwacCitation() -> "How to cite" view-model
 │   ├── Site/ResourcePageBlockLayout/Citation.php  # "How to cite" resource page block
 │   ├── Site/BlockLayout/PageCitation.php          # "How to cite this page" page block
@@ -644,6 +757,7 @@ IwacSeo/
 │       ├── Pinger.php                # IndexNow submit; returns the HTTP status
 │       ├── PingOutcome.php           # accepted / retry / refused, from that status
 │       ├── IndexNowKey.php           # the one definition of a well-formed key
+│       ├── IdentifierLookup.php      # IWAC identifier <-> resource id, from the value table
 │       ├── RobotsTxt.php             # robots.txt body + Google's longest-match check
 │       ├── LlmsTxt.php               # llms.txt body from iwac_seo.llms
 │       ├── SettingsGate.php          # typed reads over the iwac_seo_* settings

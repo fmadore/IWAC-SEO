@@ -342,3 +342,24 @@ msgstr "Date de la citation"
 
 msgid "Citation date not saved, because it is not YYYY, YYYY-MM or YYYY-MM-DD: %s"
 msgstr "Date de citation non enregistrée, car elle n’est pas au format AAAA, AAAA-MM ou AAAA-MM-JJ : %s"
+
+msgid "IWAC identifiers"
+msgstr "Identifiants IWAC"
+
+msgid "Item and item-set pages are addressed by their IWAC identifier."
+msgstr "Les pages des contenus et des collections sont adressées par leur identifiant IWAC."
+
+msgid "Identifier URLs are off: item and item-set pages keep their numeric URLs."
+msgstr "Les URL par identifiant sont désactivées : les pages des contenus et des collections gardent leurs URL numériques."
+
+msgid "Public records without an IWAC identifier: %1$s items, %2$s item sets. Their URLs stay numeric until one is assigned."
+msgstr "Notices publiques sans identifiant IWAC : %1$s contenus, %2$s collections. Leurs URL restent numériques jusqu’à ce qu’un identifiant leur soit attribué."
+
+msgid "No IWAC identifier is carried by more than one record."
+msgstr "Aucun identifiant IWAC n’est porté par plus d’une notice."
+
+msgid "Identifiers carried by more than one record"
+msgstr "Identifiants portés par plus d’une notice"
+
+msgid "Only the record with the lowest ID is reached at the identifier URL; the others keep their numeric URL. Give each of them its own identifier."
+msgstr "Seule la notice à l’ID le plus bas est atteinte à l’URL de l’identifiant ; les autres gardent leur URL numérique. Attribuez à chacune son propre identifiant."

@@ -42,6 +42,7 @@ return $instance + [
             Service\OmekaJsonLdEmbed::class => Service\OmekaJsonLdEmbedFactory::class,
             Service\ImageDimensions::class  => Service\ImageDimensionsFactory::class,
             Service\Signposting::class      => Service\SignpostingFactory::class,
+            Service\IdentifierLookup::class => Service\IdentifierLookupFactory::class,
         ],
         // Dependency-free (no bundled vendor/): plain instantiation. Shared,
         // like every service-manager entry — HeadWriter relies on that: its
@@ -198,6 +199,21 @@ return $instance + [
                     'route'       => '/:key.txt',
                     'constraints' => ['key' => '[A-Fa-f0-9]{8,128}'],
                     'defaults'    => ['controller' => Controller\SitemapController::class, 'action' => 'indexNowKey'],
+                ],
+            ],
+
+            // ── Public URLs. Core's `site` route and two of its children, with
+            // the types swapped for this module's subclasses; everything else
+            // (defaults, constraints, other children, other modules' children)
+            // is core's config, merged over. Which sites drop `/s/` and whether
+            // records are addressed by IWAC identifier is `iwac_seo.urls`
+            // (instance.config.php), read by the routes at run time — with both
+            // off, they behave exactly like core's. See Router\PublicUrls.
+            'site' => [
+                'type' => Router\SiteRoute::class,
+                'child_routes' => [
+                    'resource-id' => ['type' => Router\ResourceIdRoute::class],
+                    'item-set'    => ['type' => Router\ItemSetRoute::class],
                 ],
             ],
 

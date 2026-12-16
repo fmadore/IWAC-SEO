@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace IwacSeo\Test\Config;
 
+use IwacSeo\Router\PublicUrls;
 use IwacSeo\Service\LlmsTxt;
 use IwacSeo\Service\RobotsTxt;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use PHPUnit\Framework\TestCase;
  * IWAC-specific class ids and bilingual page-map invariants.
  *
  * @phpstan-type InstanceConfig array{
+ *     urls:array{identifier_urls:bool,bare_slugs:list<string>},
  *     sitemap:array{item_chunk_size:int},
  *     structured_data:array{class_types:array<int,string>},
  *     citation:array{class_kinds:array<int,string>},
@@ -107,19 +109,21 @@ final class InstanceConfigTest extends TestCase
      */
     public function testEveryConfiguredLlmsLinkIsRendered(): void
     {
-        $llms = new LlmsTxt($this->config['llms']);
+        $bare = $this->config['urls']['bare_slugs'];
+        $llms = new LlmsTxt($this->config['llms'], $bare);
         self::assertTrue($llms->isConfigured());
         $body = $llms->render('https://islam.zmo.de', true);
-        $robots = new RobotsTxt($this->config['robots']['disallow'], $this->config['robots']['allow']);
+        $robots = new RobotsTxt($this->config['robots']['disallow'], $this->config['robots']['allow'], $bare);
 
         $configured = 0;
         foreach ($this->config['llms']['sections'] as $links) {
             foreach ($links as $link) {
                 $configured++;
-                $url = str_starts_with($link['url'], '/') ? 'https://islam.zmo.de' . $link['url'] : $link['url'];
+                $path = PublicUrls::withoutLegacyPrefix($link['url'], $bare);
+                $url = str_starts_with($path, '/') ? 'https://islam.zmo.de' . $path : $path;
                 self::assertStringContainsString('](' . $url . ')', $body, $link['title']);
-                if (str_starts_with($link['url'], '/')) {
-                    self::assertTrue($robots->allows($link['url']), $link['url'] . ' is disallowed in robots.txt');
+                if (str_starts_with($path, '/')) {
+                    self::assertTrue($robots->allows($path), $path . ' is disallowed in robots.txt');
                 }
             }
         }
@@ -140,9 +144,16 @@ final class InstanceConfigTest extends TestCase
      */
     public function testRobotsRulesBlockQueryVariantsButNoIndexablePage(): void
     {
-        $robots = new RobotsTxt($this->config['robots']['disallow'], $this->config['robots']['allow']);
+        $robots = new RobotsTxt($this->config['robots']['disallow'], $this->config['robots']['allow'], $this->config['urls']['bare_slugs']);
 
-        $blocked = [
+        // Every site path in both forms: the bare one the routes print for the
+        // two IWAC sites, and the /s/ one any other site keeps.
+        $bothForms = static fn (array $paths): array => array_merge($paths, array_map(
+            static fn (string $path): string => (string) preg_replace('#^/s/#', '/', $path),
+            array_filter($paths, static fn (string $path): bool => str_starts_with($path, '/s/'))
+        ));
+
+        $blocked = $bothForms([
             '/search?q=hadj',
             '/search/everything?tab=entities',
             '/s/westafrica/search?q=hajj&f.country_ss=Benin',
@@ -160,12 +171,14 @@ final class InstanceConfigTest extends TestCase
             '/s/westafrica/item-set/12?sort_by=title&page=2',
             '/s/afrique_ouest/item/2231?lr_page=3',
             '/s/afrique_ouest/item/2231?lr_q=hajj&lr_sort=date',
-        ];
+            '/s/afrique_ouest/item/iwac-article-0000001?lr_page=3',
+            '/s/westafrica/item-set/iwac-collection-0000012?sort_by=title',
+        ]);
         foreach ($blocked as $path) {
             self::assertFalse($robots->allows($path), $path);
         }
 
-        $crawlable = [
+        $crawlable = $bothForms([
             '/search',
             '/search/everything',
             '/s/westafrica/search',
@@ -180,9 +193,13 @@ final class InstanceConfigTest extends TestCase
             '/s/westafrica/item-set/12',
             '/s/afrique_ouest/page/accueil',
             '/s/westafrica/page/home',
+            '/s/afrique_ouest/item/iwac-article-0000001',
+            '/s/westafrica/item-set/iwac-collection-0000012',
+            '/s/westafrica/item-set/iwac-collection-0000012?page=2',
+            '/s/westafrica/media/900',
             '/sitemap.xml',
             '/files/large/abc.jpg',
-        ];
+        ]);
         foreach ($crawlable as $path) {
             self::assertTrue($robots->allows($path), $path);
         }

@@ -137,6 +137,7 @@ final class WiringIntegrationTest extends TestCase
             RobotsTxt::class,
             \IwacSeo\Service\LlmsTxt::class,
             ZoteroRdf::class,
+            \IwacSeo\Service\IdentifierLookup::class,
         ];
         foreach ($dependencies as $class) {
             $services->setService($class, $this->withoutConstructor($class));
@@ -199,7 +200,9 @@ final class WiringIntegrationTest extends TestCase
     public function testPublicRoutesMatchTheirConfiguredControllers(): void
     {
         $routes = $this->config['router']['routes'];
-        unset($routes['admin']); // Omeka core owns the parent admin route.
+        // Omeka core owns the parent admin route, and the site route the module
+        // only retypes (PublicUrlsRoutingTest covers it merged over core's).
+        unset($routes['admin'], $routes['site']);
         $router = TreeRouteStack::factory(['routes' => $routes]);
 
         $cases = [

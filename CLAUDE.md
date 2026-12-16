@@ -104,6 +104,24 @@ the template filled with Omeka's own strings.
 
 ## Gotchas
 
+- **Public URLs live in the routes, and nowhere else.** The module retypes core's
+  `site`, `site/resource-id` and `site/item-set` routes (`src/Router/`) so every
+  link Omeka or a module builds carries the IWAC identifier and drops `/s/` for
+  the sites in `iwac_seo.urls.bare_slugs`. Never build a public URL by
+  concatenating `'/s/' . $slug` or an id: go through the router
+  (`siteUrl()`, `url('site', …)`) or `ResourceUrl`, and parse one with
+  `Router\RecordUrl`. The routes cannot receive services (Laminas builds them
+  through the route plugin manager before `onBootstrap`), so they read the policy
+  and the lookup from the static `Router\PublicUrls`, set in
+  `Module::onBootstrap()` from the merged config. Unset, they are core's routes:
+  a test that builds a router must call `PublicUrls::configure()` and
+  `PublicUrls::reset()` in `tearDown()`, or the next test inherits its policy.
+  The route classes need Laminas, so their tests are in `tests/Integration`
+  (`PublicUrlsRoutingTest` merges core's `routes.config.php` with the module's,
+  as Laminas does).
+- **A docblock must not contain `*/`.** A robots pattern such as `/s/` + `*` +
+  `/` written literally in a `/** … */` closes the comment and is a parse error
+  of the whole file.
 - **Dispatch is by resource *class* id, never by template.** IWAC's templates
   aren't 1:1 with classes (template 8 held both `bibo:Article` and `bibo:Issue`),
   so both the schema.org and the citation maps key off class id. README, "Why

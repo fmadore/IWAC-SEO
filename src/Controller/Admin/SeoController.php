@@ -5,10 +5,12 @@ namespace IwacSeo\Controller\Admin;
 
 use IwacSeo\Controller\Concern\HttpMessages;
 use IwacSeo\Form\PageSeoForm;
+use IwacSeo\Router\PublicUrls;
 use IwacSeo\Service\CitationData;
 use IwacSeo\Service\CitationDiagnostics;
 use IwacSeo\Service\CitationFormatter;
 use IwacSeo\Service\Hreflang;
+use IwacSeo\Service\IdentifierLookup;
 use IwacSeo\Service\IndexNowKey;
 use IwacSeo\Service\PageCitationData;
 use IwacSeo\Service\PageSeoStore;
@@ -44,6 +46,7 @@ class SeoController extends AbstractActionController
         private readonly PingRepository $pingRepository,
         /** @var string[] iwac_seo.citation.page.authors */
         private readonly array $defaultPageAuthors = [],
+        private readonly ?IdentifierLookup $identifiers = null,
     ) {
     }
 
@@ -82,6 +85,8 @@ class SeoController extends AbstractActionController
             'counts'         => $site ? $this->generator->counts($site->id()) : ['items' => 0, 'itemSets' => 0, 'pages' => 0],
             'hreflangEnabled' => $this->hreflang->isEnabled(),
             'hreflangCoverage' => $this->hreflangCoverage(),
+            'identifierUrls' => PublicUrls::identifierUrlsActive(),
+            'identifierReport' => $this->identifierReport(),
             'confirmForm'    => $this->getForm(\Omeka\Form\ConfirmForm::class)
                 ->setAttribute('action', $this->url()->fromRoute('admin/iwac-seo/regenerate')),
         ]);
@@ -170,6 +175,29 @@ class SeoController extends AbstractActionController
             }
         }
         return ['unpaired' => $unpaired, 'broken' => $broken];
+    }
+
+    /**
+     * The uniqueness guard for identifier URLs: identifiers carried by more
+     * than one record (only the lowest id gets the identifier URL; the others
+     * stay numeric until renumbered), and how many public records have none.
+     * Null when the database cannot be read, so the dashboard still renders.
+     *
+     * @return array{shared:array<string,list<array{id:int,type:string}>>,missing:array{items:int,item_sets:int}}|null
+     */
+    private function identifierReport(): ?array
+    {
+        if ($this->identifiers === null) {
+            return null;
+        }
+        try {
+            return [
+                'shared'  => $this->identifiers->sharedIdentifiers(),
+                'missing' => $this->identifiers->publicWithoutIdentifier(),
+            ];
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     public function regenerateAction(): Response

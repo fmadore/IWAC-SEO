@@ -150,6 +150,18 @@ msgstr ""
 msgid "How to cite this page"
 msgstr ""
 
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "IWAC identifiers"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Identifier URLs are off: item and item-set pages keep their numeric URLs."
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Identifiers carried by more than one record"
+msgstr ""
+
 #: view/iwac-seo/admin/seo/pages.phtml
 msgid "Index, follow"
 msgstr ""
@@ -178,6 +190,10 @@ msgstr ""
 msgid "Item ID"
 msgstr ""
 
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Item and item-set pages are addressed by their IWAC identifier."
+msgstr ""
+
 #: src/Controller/Admin/SeoController.php
 msgid "Item not found."
 msgstr ""
@@ -196,6 +212,10 @@ msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "Missing catalogue fields:"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "No IWAC identifier is carried by more than one record."
 msgstr ""
 
 #: src/Controller/Admin/SeoController.php
@@ -230,6 +250,10 @@ msgstr ""
 msgid "On"
 msgstr ""
 
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Only the record with the lowest ID is reached at the identifier URL; the others keep their numeric URL. Give each of them its own identifier."
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Optional. Paste the <meta name=\"msvalidate.01\" …> tag or its token from Bing Webmaster Tools."
 msgstr ""
@@ -260,6 +284,10 @@ msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "Preview"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Public records without an IWAC identifier: %1$s items, %2$s item sets. Their URLs stay numeric until one is assigned."
 msgstr ""
 
 #: config/module.config.php

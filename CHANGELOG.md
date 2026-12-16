@@ -3,6 +3,13 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
+## 1.9.0 — 2026-12-16
+
+- **Public URLs by IWAC identifier, without `/s/`** ([#8](https://github.com/fmadore/IWAC-SEO/issues/8)). Item pages are served at `/afrique_ouest/item/iwac-article-0000123` instead of `/s/afrique_ouest/item/12345`, item-set pages at `/westafrica/item-set/iwac-collection-0000012`, and every other page of the two IWAC sites without the `/s/` prefix. The identifier is the record's public `dcterms:identifier` value of the `iwac-` form (never a Wikidata or ORCID id on the same property); media and records without one keep their numeric URL. Every old URL answers one `301` to the new one, query string kept (`GET`/`HEAD` only; admin, API and the module's own routes untouched). The change is in the routes, so every link Omeka, the theme and other modules print follows, and so do the canonical link, `og:url`, hreflang, the citation tags, Signposting `cite-as`, the unAPI id, the sitemaps, IndexNow and the paths in robots.txt and llms.txt. Both changes switch off separately in `config/local.config.php` (`iwac_seo.urls.identifier_urls`, `iwac_seo.urls.bare_slugs`); with both off the module routes as Omeka does. Read the launch checklist in OPERATIONS.md before installing: the web server configuration must not match on `/s/`. The upgrade pings nothing; search engines learn the new URLs from the sitemap and the redirects.
+- The SEO dashboard reports IWAC identifiers carried by more than one record, with links (only the lowest id is reached at the identifier URL), and the number of public items and item sets without one.
+- unAPI accepts an item page URL in any form the site serves: with or without `/s/`, by numeric id or by identifier.
+- The Search Console and live-SEO sentinels use the new URLs, and the live check derives each sentinel's language versions from either form.
+
 ## 1.8.0 — 2026-12-14
 
 - `/llms.txt`, a short guide for AI agents that land on the site ([llmstxt.org](https://llmstxt.org/)). It says what the collection covers and how to read it: most material is in French, coverage is uneven, part of the full text is withheld, some fields are AI-generated. It also links the machine interfaces an agent would otherwise not find: the MCP server, the Omeka API, the IIIF manifests, the citation exports, the Hugging Face dataset and the sitemap. The text lives in `config/instance.config.php` (`iwac_seo.llms`), and the sitemap link disappears while the sitemap is switched off.
