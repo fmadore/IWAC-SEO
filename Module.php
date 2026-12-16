@@ -42,6 +42,8 @@ use Laminas\EventManager\EventInterface;
 use Laminas\EventManager\SharedEventManagerInterface;
 use Laminas\Http\Header\GenericMultiHeader;
 use Laminas\Http\Response as HttpResponse;
+use Laminas\ModuleManager\ModuleManager;
+use Laminas\Mvc\Application;
 use Laminas\Mvc\Controller\AbstractController;
 use Laminas\Mvc\MvcEvent;
 use Laminas\ServiceManager\ServiceLocatorInterface;
@@ -214,6 +216,27 @@ class Module extends AbstractModule
     }
 
     /**
+     * Configure the public URLs ahead of every module's onBootstrap, which
+     * Laminas attaches at priority 1 in module order. Modules that bootstrap
+     * before this one (Internationalisation) ask Omeka\Status whether this is
+     * a site request; Status routes the request itself to answer, and
+     * memoizes the answer. Configured any later, `/<slug>/…` matched no site
+     * route at that moment, isSiteRequest() stayed false for the request, and
+     * every url() on the page came back null.
+     */
+    public function init(ModuleManager $moduleManager): void
+    {
+        $moduleManager->getEventManager()->getSharedManager()?->attach(
+            Application::class,
+            MvcEvent::EVENT_BOOTSTRAP,
+            static function (MvcEvent $event): void {
+                self::configurePublicUrls($event->getApplication()->getServiceManager());
+            },
+            10000
+        );
+    }
+
+    /**
      * ACL: open the public sitemap/robots/IndexNow endpoints to everyone
      * (including anonymous visitors); restrict the admin SEO screens to editors
      * and above (the /admin route already enforces authentication).
@@ -235,21 +258,27 @@ class Module extends AbstractModule
         );
 
         // Public URLs: the routes read their policy from here (they cannot
-        // be handed a service), and a non-canonical public request is
-        // redirected once it is routed. Priority 0 runs after the router and
-        // after Omeka's own route listeners (all at 1).
-        $services = $event->getApplication()->getServiceManager();
+        // be handed a service); init() has already configured it, and doing
+        // it again is harmless. A non-canonical public request is redirected
+        // once it is routed. Priority 0 runs after the router and after
+        // Omeka's own route listeners (all at 1).
+        self::configurePublicUrls($event->getApplication()->getServiceManager());
+        $event->getApplication()->getEventManager()->attach(
+            MvcEvent::EVENT_ROUTE,
+            [CanonicalRedirect::class, 'onRoute'],
+            0
+        );
+    }
+
+    /** The routes' policy, from the merged config (see init()). */
+    private static function configurePublicUrls(ServiceLocatorInterface $services): void
+    {
         if ($services->has('Config')) {
             PublicUrls::configureFromConfig(
                 (array) $services->get('Config'),
                 $services->has(IdentifierLookup::class) ? $services->get(IdentifierLookup::class) : null
             );
         }
-        $event->getApplication()->getEventManager()->attach(
-            MvcEvent::EVENT_ROUTE,
-            [CanonicalRedirect::class, 'onRoute'],
-            0
-        );
     }
 
     public function attachListeners(SharedEventManagerInterface $sharedEventManager): void
