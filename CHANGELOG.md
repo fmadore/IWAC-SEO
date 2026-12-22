@@ -3,6 +3,31 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
+## Unreleased
+
+From the December 2026 review. Checked against Omeka S 4.2.1 and 4.3.0. **After installing**, open Admin → SEO, clear the sitemap cache, resubmit `/sitemap.xml` in Search Console and Bing, and use "Send the failed URLs again" if the IndexNow queue lists failures.
+
+### Fixed
+
+- **Most of the collection was missing from the sitemaps.** `/sitemap-items-2.xml` and every later file served the items of the first, `/sitemap-pages-westafrica.xml` listed the French pages, and the IndexNow key file `/{key}.txt` always answered 404, so no ping could be verified. Laminas read the routes' `:chunk.xml` as a parameter of that whole name, and the controller got none. A test now matches every URL the module serves.
+- An item set's own page (`/item-set/{identifier}`) had the site's default description and "Item sets" as its share title. It now carries the set's own title, description, picture and JSON-LD (`Collection`).
+- A static page without a description takes its opening text, as the admin form always said, before the site-wide default. The home page takes the site-wide default first.
+- Canonical links renamed the search app's parameters (`f.country` became `f_country`, which nothing reads) and dropped all but the last of a repeated one. They now also leave out the current click identifiers (`gbraid`, `srsltid`, `ttclid`, `mc_cid`, `mtm_*` …), and robots.txt lets crawlers fetch a record link shared with one.
+- The home URL in breadcrumbs, llms.txt and the sitemap of a site without a home page ended in a slash, which answers 404 on the clean URLs.
+- Citations: "F.S. Madore" gives the initials F. S., not F.; an article with no journal, or a chapter with no book title, no longer leaves a stray comma or "In".
+- JSON-LD: two authors who share a name but link to two records stay two; coordinates outside the possible range are left out; a video description no longer gives the first date of an interval as the date.
+- Changing a record's identifier or a page's slug queues the old URL for IndexNow with the new one, so engines see the old one has moved.
+- Admin → SEO → Static pages kept nothing when a save failed. After an expired session, an unreadable citation date or another editor's save, the form now comes back with what was typed, says what went wrong and on which page, and can be saved again.
+
+### Improved
+
+- An item's breadcrumb passes through its item set.
+- Static pages are edited as one card per page, in place of a table whose fields overlapped below about 1500 px. Each field has a label, a blank field shows what is used instead, the description counts its characters, and the list can be filtered.
+- The dashboard no longer shows IndexNow as "On" while it cannot send. Its buttons say what they do, failed IndexNow URLs can be queued again with one click, and the citation preview keeps the ID and explains when a record has no citation.
+- The settings are grouped in six sections. The module's own text now meets the WCAG AA contrast ratio.
+- Tested on Omeka S 4.3: Laminas marks its `Segment` route final there, so the public-URL routes wrap it instead of extending it. CI runs the integration suite on both 4.2.1 and 4.3.0.
+- The scheduled live check reads every sitemap file and compares them: a URL in two files, an empty file, or fewer items than the collection has now fails it.
+
 ## 1.9.1 — 2026-12-16
 
 - **Fix: record and site links were empty on the clean URLs** (1.9.0). Modules that bootstrap before IWAC SEO (Internationalisation) ask `Omeka\Status` whether the request is a site request; Status routes the request itself to answer, and memoizes the answer. The bare slugs were configured only in IWAC SEO's own `onBootstrap`, so at that moment `/<slug>/…` matched no site route, `isSiteRequest()` stayed `false` for the whole request, and every `url()` on the page came back `null`: empty item, item-set and value links, an empty Mirador block, and a 500 on every public page with IWAC-theme 2.44/2.45 (`rtrim()` on `null` in its web-app manifest). `Module::init()` now configures the public URLs at bootstrap priority 10000, ahead of every module's `onBootstrap`.

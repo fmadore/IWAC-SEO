@@ -47,15 +47,18 @@ load-bearing; if a tool fails oddly, check these first:
 If PHPStan reports a permission error on its result cache in `%TEMP%`, another
 project's run is sharing it: run it again.
 
-`tests/Integration` needs `OMEKA_PATH` set to a real Omeka S tree. A v4.2.1
+`tests/Integration` needs `OMEKA_PATH` set to a real Omeka S tree. A v4.3.0
 checkout lives in the gitignored `.integration/omeka-s` — the same path CI's
 integration job uses (CI unpacks the release zip there, checked against its
 SHA-256, rather than cloning):
 
 ```bash
-git clone --depth 1 --branch v4.2.1 https://github.com/omeka/omeka-s.git .integration/omeka-s
+git clone --depth 1 --branch v4.3.0 https://github.com/omeka/omeka-s.git .integration/omeka-s
 composer install --working-dir=.integration/omeka-s --no-dev
 ```
+
+CI also runs the suite on 4.2.1, the lowest supported version; the two ship
+different Laminas releases. For a routing or view change, run it on both.
 
 Consequence: **run the checks before pushing, and say which ones you ran.**
 v1.0.3 shipped with two stale test expectations because they were only ever
@@ -68,7 +71,7 @@ excuse for that, and none for reporting a change as verified by reading.
 `test` (a `php -l` sweep plus PHPUnit on 8.4 and production 8.5) and
 `quality` (strict Composer validation, `i18n:check`, `lint`, `analyse`, on 8.4
 only). The third, `integration`, runs `tests/Integration` against Omeka S 4.2.1
-on 8.5. Composer downloads are cached in both jobs. The `quality` checks carry
+and 4.3.0 on 8.5. Composer downloads are cached in both jobs. The `quality` checks carry
 `if: ${{ !cancelled() }}` so one push reports every category at once instead of
 revealing them a re-run at a time.
 
@@ -84,7 +87,7 @@ an `## Unreleased` section above them is fine. Actions are pinned by commit
 SHA with the release in a trailing comment — look the SHA up
 (`gh api repos/<owner>/<repo>/commits/<tag> -q .sha`), never copy one from memory.
 
-PHPStan runs at level 6 against Omeka S 4.2.1 itself (`tests/phpstan-bootstrap.php`
+PHPStan runs at level 6 against Omeka S 4.3.0 itself (`tests/phpstan-bootstrap.php`
 loads the tree in `OMEKA_PATH`), with no baseline and one documented ignore.
 Fix a new finding; never add a baseline or an ignore to make it go away. Omeka's
 view helpers and controller plugins (`$view->translate()`, `$this->messenger()`)
@@ -119,6 +122,12 @@ the template filled with Omeka's own strings.
   The route classes need Laminas, so their tests are in `tests/Integration`
   (`PublicUrlsRoutingTest` merges core's `routes.config.php` with the module's,
   as Laminas does).
+- **A route parameter followed by a dot needs its delimiter named.** Laminas reads
+  `:chunk.xml` as one parameter called `chunk.xml`; the route still matches, the
+  controller gets nothing and the constraint is ignored. Write `:chunk{.}.xml`, and
+  add the URL to `ModuleRoutesTest`. This hid 84% of the items from the sitemaps.
+- **Do not extend a Laminas route class.** laminas-router 3.19 (Omeka S 4.3) marks
+  `Segment` `@final`; `Router\WrappedSegment` holds one instead.
 - **A docblock must not contain `*/`.** A robots pattern such as `/s/` + `*` +
   `/` written literally in a `/** … */` closes the comment and is a parse error
   of the whole file.

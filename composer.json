@@ -56,7 +56,7 @@
     "lint": "Check PSR-12 compliance.",
     "analyse": "Run PHPStan against the Omeka S tree in OMEKA_PATH — see phpstan.neon.dist.",
     "i18n": "Regenerate language/template.pot and compile the .po catalogues.",
-    "check": "Everything CI runs, plus the static analysis."
+    "check": "The checks CI runs on every push, bar the integration suite."
   },
   "config": {
     "platform": {

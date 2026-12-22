@@ -17,8 +17,13 @@ is used. Configure the reverse proxy to accept only the production hostname; use
 authentication for a private staging site. `robots.txt` permits fetching pages carrying
 `noindex`, since a disallowed URL prevents Google from seeing that directive.
 
+Omeka S 4.3 has a setting of its own, **Admin → Settings → General → Server URL**, which the
+upgrade fills from the request that ran it. Set it to the same `https://islam.zmo.de`: Omeka
+builds its file and API URLs from it, and an upgrade behind a TLS proxy can record `http://`.
+The module corrects the links it writes itself, not those Omeka or the theme print.
+
 Clean pagination has its own canonical and remains indexable. Tracking parameters
-(`utm_*`, `gclid`, `fbclid`, `msclkid`) are removed. Search/filter/sort variants are
+(`utm_*`, `mtm_*`, `gclid`, `fbclid`, `srsltid` and other click identifiers) are removed. Search/filter/sort variants are
 self-canonical and `noindex, follow` when the existing browse setting is on. Resource
 pages retain their resource canonical even when a linked-record widget is paginated.
 
@@ -29,7 +34,8 @@ the IwacSearch pages (`/search?`, `/s/*/recherche?`, their `everything`/`tout` t
 `/discovery/token` and `/discovery/health` endpoints), Omeka's browse filters (`/s/*/item?` and
 siblings, including the `?property[…]` link every metadata value carries), filtered or sorted
 item-set pages (`/s/*/item-set/*?`) and any query on a record page (`/s/*/item/*?`, such as
-the linked-resources pager's `?lr_page=`), with `?page=` allowed on browse and item-set pages. The landing
+the linked-resources pager's `?lr_page=`, but not a link shared with a `utm_`, `fbclid` or
+`srsltid` parameter), with `?page=` allowed on browse and item-set pages. The landing
 pages, clean pagination and every sitemap URL stay crawlable; `InstanceConfigTest` asserts
 it. A URL Google indexed before the rule appeared keeps its entry until it drops out: if
 Search Console lists such URLs as "Indexed, though blocked by robots.txt", remove the rule
@@ -122,7 +128,8 @@ count. Any other answer is a refusal that would recur on every attempt (403: the
 so those URLs go to the failed count at once and the job log carries a warning naming
 the status and the key location. A newer edit survives an older job's acknowledgement
 or refusal. Bulk queues are processed in batches rather than discarded. After fixing
-the transport, key or host problem, run the same command with `--retry-failed` once.
+the transport, key or host problem, run the same command with `--retry-failed` once, or use
+**Send the failed URLs again** on Admin → SEO.
 No Google Indexing API or retired sitemap-ping endpoint is used.
 
 ## Search Console in GitHub Actions
@@ -242,8 +249,8 @@ outbox acknowledgement and lease expiry. Tests validate the available metadata; 
 cannot establish the accuracy of uncatalogued facts.
 
 Validation runs on the supported PHP versions only: 8.4 (the declared floor) and 8.5 (production),
-both in CI. Locally the whole suite runs on 8.5 — `composer check`, PHPUnit and the Omeka S 4.2.1
-integration suite (`CLAUDE.md` gives the commands); 8.4 remains a CI check. The 1.1
+both in CI. Locally the whole suite runs on 8.5 — `composer check`, PHPUnit and the
+integration suite on Omeka S 4.2.1 and 4.3.0 (`CLAUDE.md` gives the commands); 8.4 remains a CI check. The 1.1
 release was first validated on 10 September 2026, on PHP 8.2 before the 8.4 floor was set.
 Neither the authenticated Google monitor nor the production cron was activated during that
 implementation.

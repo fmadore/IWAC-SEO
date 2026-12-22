@@ -211,7 +211,7 @@ final class PageCitationControllerTest extends TestCase
         $pages = $this->pages();
         $siteSettings = $this->siteSettings();
 
-        $api = $this->createMock(ApiManager::class);
+        $api = $this->createStub(ApiManager::class);
         $api->method('read')->willReturnCallback(static function (string $resource, $id) use ($pages): ApiResponse {
             if ($resource !== 'site_pages' || !isset($pages[$id])) {
                 throw new NotFoundException();
@@ -219,9 +219,9 @@ final class PageCitationControllerTest extends TestCase
             return new ApiResponse($pages[$id]);
         });
 
-        $settings = $this->getMockBuilder(Settings::class)->disableOriginalConstructor()->getMock();
+        $settings = $this->createStub(Settings::class);
         $settings->method('get')->willReturnCallback(static fn (string $id, $default = null) => $default);
-        $resolver = $this->getMockBuilder(SiteResolver::class)->disableOriginalConstructor()->getMock();
+        $resolver = $this->createStub(SiteResolver::class);
 
         $services = new ServiceManager();
         $services->setService('Config', $config);
@@ -268,7 +268,7 @@ final class PageCitationControllerTest extends TestCase
     private function siteSettings(): SiteSettings
     {
         $target = null;
-        $siteSettings = $this->getMockBuilder(SiteSettings::class)->disableOriginalConstructor()->getMock();
+        $siteSettings = $this->createStub(SiteSettings::class);
         $siteSettings->method('setTargetId')->willReturnCallback(static function ($id) use (&$target): void {
             $target = $id;
         });
@@ -297,8 +297,7 @@ final class PageCitationControllerTest extends TestCase
         if ($withBlock) {
             $blocks[] = $this->block(PageCitationData::BLOCK_LAYOUT);
         }
-        $page = $this->getMockBuilder(SitePageRepresentation::class)->disableOriginalConstructor()
-            ->onlyMethods(['id', 'slug', 'title', 'site', 'isPublic', 'blocks', 'created', 'modified', 'siteUrl'])->getMock();
+        $page = $this->createStub(SitePageRepresentation::class);
         $page->method('id')->willReturn($id);
         $page->method('slug')->willReturn($slug);
         $page->method('title')->willReturn($title);
@@ -315,16 +314,14 @@ final class PageCitationControllerTest extends TestCase
 
     private function block(string $layout): SitePageBlockRepresentation
     {
-        $block = $this->getMockBuilder(SitePageBlockRepresentation::class)->disableOriginalConstructor()
-            ->onlyMethods(['layout'])->getMock();
+        $block = $this->createStub(SitePageBlockRepresentation::class);
         $block->method('layout')->willReturn($layout);
         return $block;
     }
 
     private function site(int $id, string $slug, bool $public): SiteRepresentation
     {
-        $site = $this->getMockBuilder(SiteRepresentation::class)->disableOriginalConstructor()
-            ->onlyMethods(['id', 'slug', 'title', 'isPublic'])->getMock();
+        $site = $this->createStub(SiteRepresentation::class);
         $site->method('id')->willReturn($id);
         $site->method('slug')->willReturn($slug);
         $site->method('title')->willReturn($slug === 'westafrica' ? 'Islam West Africa Collection' : "Collection Islam Afrique de l'Ouest");

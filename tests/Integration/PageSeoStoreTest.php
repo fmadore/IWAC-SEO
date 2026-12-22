@@ -13,7 +13,7 @@ final class PageSeoStoreTest extends TestCase
 {
     public function testNoindexHomepageIsNotReintroducedAtTheSiteRoot(): void
     {
-        $settings = $this->createMock(SiteSettings::class);
+        $settings = $this->createStub(SiteSettings::class);
         $settings->method('get')->willReturn([1 => ['robots' => 'noindex, follow']]);
         $store = new PageSeoStore($settings);
         $repository = new \IwacSeo\Test\Double\InMemorySitemapRepository();
@@ -39,7 +39,7 @@ final class PageSeoStoreTest extends TestCase
         $db->executeStatement('CREATE TABLE site (id INTEGER PRIMARY KEY)');
         $db->executeStatement('INSERT INTO site VALUES (1)');
         $db->executeStatement('CREATE TABLE site_setting (site_id INTEGER, id TEXT, value TEXT, PRIMARY KEY(site_id, id))');
-        $status = $this->createMock(Status::class);
+        $status = $this->createStub(Status::class);
         $status->method('isInstalled')->willReturn(true);
         $first = new PageSeoStore(new SiteSettings($db, $status), $db);
         $second = new PageSeoStore(new SiteSettings($db, $status), $db);
