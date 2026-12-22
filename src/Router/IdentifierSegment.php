@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace IwacSeo\Router;
 
 use Laminas\Router\Http\RouteMatch;
-use Laminas\Router\Http\Segment;
 use Laminas\Stdlib\RequestInterface as Request;
 
 /**
@@ -27,21 +26,16 @@ use Laminas\Stdlib\RequestInterface as Request;
  * With identifier URLs off ({@see PublicUrls::resolver()} null) both behave
  * like core's Segment: an identifier never matches, an id assembles as is.
  */
-abstract class IdentifierSegment extends Segment
+abstract class IdentifierSegment extends WrappedSegment
 {
     /** Route-match flag: the request's id position is not in its canonical form. */
     public const NON_CANONICAL = '__IWACSEO_NONCANONICAL_ID__';
 
-    /**
-     * @param string $route
-     * @param array<string,string> $constraints
-     * @param array<string,mixed> $defaults
-     */
-    public function __construct($route, array $constraints = [], array $defaults = [])
+    protected function constraints(array $constraints): array
     {
         $param = $this->idParam();
         $constraints[$param] = '(?:' . ($constraints[$param] ?? '\d+') . ')|' . IwacIdentifier::ROUTE_CONSTRAINT;
-        parent::__construct($route, $constraints, $defaults);
+        return $constraints;
     }
 
     /** The route parameter that carries the id. */
@@ -63,16 +57,10 @@ abstract class IdentifierSegment extends Segment
      */
     abstract protected function canonicalIsIdentifier(array $params): bool;
 
-    /**
-     * $pathOffset keeps Segment's documented type; Laminas's Part route
-     * passes an int offset, or null for a route matched alone.
-     *
-     * @param array<mixed> $options
-     */
-    public function match(Request $request, $pathOffset = null, array $options = [])
+    public function match(Request $request, $pathOffset = null, array $options = []): ?RouteMatch
     {
-        $match = parent::match($request, $pathOffset, $options);
-        if (!$match instanceof RouteMatch) {
+        $match = $this->matchSegment($request, $pathOffset, $options);
+        if ($match === null) {
             return null;
         }
         $param = $this->idParam();
@@ -111,12 +99,7 @@ abstract class IdentifierSegment extends Segment
         return $match;
     }
 
-    /**
-     * @param array<mixed> $params
-     * @param array<mixed> $options
-     * @return string
-     */
-    public function assemble(array $params = [], array $options = [])
+    public function assemble(array $params = [], array $options = []): string
     {
         $param = $this->idParam();
         $id = $params[$param] ?? null;
@@ -126,7 +109,7 @@ abstract class IdentifierSegment extends Segment
                 $params[$param] = PublicUrls::resourceKey($kind, (int) $id);
             }
         }
-        return parent::assemble($params, $options);
+        return $this->assembleSegment($params, $options);
     }
 
     /**

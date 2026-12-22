@@ -56,7 +56,7 @@ final class PublicUrlsSignalsTest extends TestCase
     private const FR = self::ORIGIN . '/afrique_ouest/item/iwac-article-0000123';
     private const EN = self::ORIGIN . '/westafrica/item/iwac-article-0000123';
 
-    /** @var TreeRouteStack<\Laminas\Router\Http\RouteInterface> */
+    /** @var TreeRouteStack<\Laminas\Router\Http\HttpRouteInterface> */
     private TreeRouteStack $router;
     private HelperPluginManager $helpers;
 

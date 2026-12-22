@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace IwacSeo\Router;
 
 use Laminas\Router\Http\RouteMatch;
-use Laminas\Router\Http\Segment;
 use Laminas\Stdlib\RequestInterface as Request;
 
 /**
@@ -22,23 +21,17 @@ use Laminas\Stdlib\RequestInterface as Request;
  * the Part route's and stay as configured. With no bare slugs this is core's
  * Segment.
  */
-class SiteRoute extends Segment
+final class SiteRoute extends WrappedSegment
 {
     /** Route-match flag: the request reached a bare-slug site through `/s/`. */
     public const LEGACY_PREFIX = '__IWACSEO_LEGACY_PREFIX__';
 
     private const SLUG = 'site-slug';
 
-    /**
-     * $pathOffset keeps Segment's documented type; Laminas's Part route
-     * passes an int offset, or null for a route matched alone.
-     *
-     * @param array<mixed> $options
-     */
-    public function match(Request $request, $pathOffset = null, array $options = [])
+    public function match(Request $request, $pathOffset = null, array $options = []): ?RouteMatch
     {
-        $match = parent::match($request, $pathOffset, $options);
-        if ($match instanceof RouteMatch) {
+        $match = $this->matchSegment($request, $pathOffset, $options);
+        if ($match !== null) {
             if (PublicUrls::isBare((string) $match->getParam(self::SLUG))) {
                 $match->setParam(self::LEGACY_PREFIX, true);
             }
@@ -60,18 +53,12 @@ class SiteRoute extends Segment
         return new RouteMatch(array_merge($this->defaults, [self::SLUG => $parts[1]]), strlen($parts[0]));
     }
 
-    /**
-     * @param array<mixed> $params
-     * @param array<mixed> $options
-     * @return string
-     */
-    public function assemble(array $params = [], array $options = [])
+    public function assemble(array $params = [], array $options = []): string
     {
         $slug = $params[self::SLUG] ?? $this->defaults[self::SLUG] ?? null;
         if (is_string($slug) && PublicUrls::isBare($slug)) {
-            $this->assembledParams = [self::SLUG];
-            return '/' . $slug;
+            return $this->assembledAs('/' . $slug, [self::SLUG]);
         }
-        return parent::assemble($params, $options);
+        return $this->assembleSegment($params, $options);
     }
 }

@@ -118,10 +118,14 @@ return $instance + [
                     'defaults' => ['controller' => Controller\SitemapController::class, 'action' => 'pages'],
                 ],
             ],
+            // The `{.}` after a parameter names what ends it. Without it Laminas
+            // reads up to the next `/`, `:`, `{` or bracket, so `:chunk.xml`
+            // is a parameter *called* "chunk.xml": the route still matches, the
+            // constraint is ignored and the controller gets no `chunk` at all.
             'iwac-seo-sitemap-site-pages' => [
                 'type' => Segment::class,
                 'options' => [
-                    'route' => '/sitemap-pages-:site-slug.xml',
+                    'route' => '/sitemap-pages-:site-slug{.}.xml',
                     'constraints' => ['site-slug' => '[a-zA-Z0-9_-]+'],
                     'defaults' => ['controller' => Controller\SitemapController::class, 'action' => 'pages'],
                 ],
@@ -136,7 +140,7 @@ return $instance + [
             'iwac-seo-sitemap-items' => [
                 'type'    => Segment::class,
                 'options' => [
-                    'route'       => '/sitemap-items-:chunk.xml',
+                    'route'       => '/sitemap-items-:chunk{.}.xml',
                     'constraints' => ['chunk' => '\d+'],
                     'defaults'    => ['controller' => Controller\SitemapController::class, 'action' => 'items'],
                 ],
@@ -196,7 +200,7 @@ return $instance + [
                 'type'     => Segment::class,
                 'priority' => -100,
                 'options'  => [
-                    'route'       => '/:key.txt',
+                    'route'       => '/:key{.}.txt',
                     'constraints' => ['key' => '[A-Fa-f0-9]{8,128}'],
                     'defaults'    => ['controller' => Controller\SitemapController::class, 'action' => 'indexNowKey'],
                 ],

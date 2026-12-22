@@ -15,7 +15,7 @@ namespace IwacSeo\Router;
  * identifier for the show action (or none); any other action, and every other
  * controller (media), keep the numeric id.
  */
-class ResourceIdRoute extends IdentifierSegment
+final class ResourceIdRoute extends IdentifierSegment
 {
     private const KINDS = [
         'item'     => IwacIdentifier::ITEMS,
