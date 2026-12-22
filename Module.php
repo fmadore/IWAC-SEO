@@ -490,7 +490,7 @@ class Module extends AbstractModule
         }
         $form->setData($data);
 
-        return $this->omekaJsonLdWarning($renderer) . $renderer->formCollection($form, false);
+        return $this->omekaJsonLdWarning($renderer) . $renderer->formCollectionElementGroups($form);
     }
 
     /**
@@ -513,7 +513,8 @@ class Module extends AbstractModule
             $renderer->escapeHtml($renderer->translate('Omeka still embeds its own JSON-LD in the record and browse pages of %s: the whole API representation of each resource, 2–4 MB on an authority record, which search engines truncate and report as unparsable structured data beside this module’s schema.org block. On each of these sites, tick “Disable JSON-LD embed” under Sites → the site → Settings → General.')), // @translate
             $names
         );
-        return '<ul class="messages"><li class="warning">' . $message . '</li></ul>';
+        $renderer->headLink()->appendStylesheet($renderer->assetUrl('css/admin.css', 'IwacSeo'));
+        return '<ul class="messages iwac-seo-notices"><li class="warning">' . $message . '</li></ul>';
     }
 
     public function handleConfigForm(AbstractController $controller)

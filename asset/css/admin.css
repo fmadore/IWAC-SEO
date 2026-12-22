@@ -1,62 +1,254 @@
-/* IWAC SEO — admin screens (status dashboard + static-page table). */
+/* IWAC SEO — admin screens (status dashboard + static-page form). */
 
+.iwac-seo {
+    max-width: 75rem;
+}
+
+.iwac-seo h2 {
+    margin: 2rem 0 0.75rem;
+}
+
+.iwac-seo > p {
+    max-width: 48rem;
+}
+
+.iwac-seo [hidden] {
+    display: none !important;
+}
+
+/* Omeka's own warning orange is 2:1 on its background. */
+#content .iwac-seo-notices .warning {
+    background-color: #fff3dd;
+    color: #8a4300;
+}
+
+/* States, each at 4.5:1 or better on Omeka's white and #f8f8f8. */
 .iwac-seo-on {
-    color: #009260;
+    color: #00703f;
     font-weight: 600;
 }
 
 .iwac-seo-off {
-    color: #9a9a9a;
+    color: #666;
+}
+
+.iwac-seo-warn {
+    color: #9a4a00;
     font-weight: 600;
 }
 
-.iwac-seo-site-switch {
+.iwac-seo-badge {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid currentcolor;
+    border-radius: 3px;
+    color: #666;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.iwac-seo-badge.is-on {
+    color: #00703f;
+}
+
+.iwac-seo-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.5rem 1rem;
     margin: 0 0 1rem;
 }
 
-.iwac-seo-site-switch label {
+.iwac-seo-toolbar .button {
+    margin: 0;
+}
+
+.iwac-seo-toolbar label {
     font-weight: 600;
+}
+
+.iwac-seo-toolbar input[type="search"] {
+    flex: 0 1 18rem;
+    width: auto;
+}
+
+.iwac-seo-toolbar [role="status"] {
+    color: #666;
+}
+
+/* ── Dashboard ─────────────────────────────────────────────────────────── */
+
+.iwac-seo-status {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.iwac-seo-status th,
+.iwac-seo-status td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid #dfdfdf;
+    text-align: left;
+    vertical-align: top;
+}
+
+.iwac-seo-status th {
+    width: 40%;
+    font-weight: normal;
+}
+
+.iwac-seo-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2.5rem;
+    margin: 0 0 1rem;
+}
+
+.iwac-seo-figures div {
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.iwac-seo-figures dt {
+    color: #666;
+}
+
+.iwac-seo-figures dd {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
 .iwac-seo-links {
-    list-style: none;
     margin: 0 0 1rem;
     padding: 0;
+    list-style: none;
 }
 
 .iwac-seo-links li {
-    margin: 0.15rem 0;
-    font-family: monospace;
-    word-break: break-all;
+    margin: 0.35rem 0;
+    overflow-wrap: anywhere;
 }
 
-#content table.tablesaw td textarea,
-#content table.tablesaw td input[type="text"] {
-    width: 100%;
-    min-width: 12rem;
+.iwac-seo form input[type="submit"] {
+    width: auto;
+}
+
+.iwac-seo-preview {
+    padding: 0.25rem 1rem;
+    border-left: 3px solid #dfdfdf;
+    overflow-wrap: anywhere;
+}
+
+.iwac-seo-preview dt {
+    margin-top: 0.75rem;
+    font-weight: 600;
+}
+
+.iwac-seo-preview dd {
+    margin: 0;
+}
+
+/* ── Static pages: one card per page ───────────────────────────────────── */
+
+.iwac-seo-page {
+    min-width: 0;
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 1rem 1rem;
+    border: 1px solid #dfdfdf;
+    border-radius: 3px;
+}
+
+.iwac-seo-page legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 0.4rem;
+}
+
+.iwac-seo-page-title {
+    font-weight: 600;
+}
+
+.iwac-seo-page code {
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+}
+
+.iwac-seo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.75rem 1.5rem;
+}
+
+.iwac-seo-grid > * {
+    min-width: 0;
+}
+
+.iwac-seo-wide {
+    grid-column: 1 / -1;
+}
+
+.iwac-seo-grid label,
+.iwac-seo-label {
+    display: block;
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+}
+
+.iwac-seo-grid input[type="text"],
+.iwac-seo-grid textarea,
+.iwac-seo-grid select {
     box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
 }
 
-/* Keep Omeka's asset picker compact inside the table. */
-#content table.tablesaw td.iwac-seo-asset .asset-form-element {
-    min-width: 10rem;
+.iwac-seo-grid ::placeholder {
+    color: #707070;
+    opacity: 1;
 }
 
-#content table.tablesaw td.iwac-seo-asset img.selected-asset-image {
+.iwac-seo-count {
+    display: block;
+    color: #666;
+    font-size: 0.85em;
+    text-align: right;
+}
+
+.iwac-seo-count.is-long {
+    color: #9a4a00;
+    font-weight: 600;
+}
+
+.iwac-seo details {
+    margin-top: 0.75rem;
+}
+
+.iwac-seo details[open] > summary {
+    margin-bottom: 0.75rem;
+}
+
+/* list-item brings back the disclosure triangle Omeka's reset removes. */
+.iwac-seo summary {
+    display: list-item;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.iwac-seo summary .iwac-seo-off {
+    font-weight: normal;
+}
+
+.iwac-seo-help {
+    max-width: 48rem;
+    margin: 0 0 1.5rem;
+}
+
+/* Keep Omeka's asset picker compact inside a card. */
+.iwac-seo-asset img.selected-asset-image {
     max-width: 6rem;
     max-height: 4rem;
-}
-
-#content table.tablesaw td code {
-    color: #6a6a6a;
-    font-size: 0.85em;
-}
-
-/* The citation cell stacks its badge and three fields. */
-#content table.tablesaw td.iwac-seo-citation > * {
-    display: block;
-    margin: 0 0 0.35rem;
 }

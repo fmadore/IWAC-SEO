@@ -252,6 +252,13 @@ return $instance + [
                                     'defaults' => ['action' => 'regenerate'],
                                 ],
                             ],
+                            'retry' => [
+                                'type'    => Literal::class,
+                                'options' => [
+                                    'route'    => '/retry',
+                                    'defaults' => ['action' => 'retry'],
+                                ],
+                            ],
                         ],
                     ],
                 ],
@@ -289,6 +296,7 @@ return $instance + [
                 'pages'    => [
                     ['route' => 'admin/iwac-seo/pages', 'label' => 'Static pages'], // @translate
                     ['route' => 'admin/iwac-seo/regenerate', 'visible' => false],
+                    ['route' => 'admin/iwac-seo/retry', 'visible' => false],
                 ],
             ],
         ],

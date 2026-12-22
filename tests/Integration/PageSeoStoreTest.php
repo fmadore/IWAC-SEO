@@ -30,7 +30,7 @@ final class PageSeoStoreTest extends TestCase
         $xml = $generator->buildPages('https://example.test/s/en', 1, 0, [], 1)->xml;
         self::assertStringContainsString('/page/about', $xml);
         self::assertStringNotContainsString('/page/home', $xml);
-        self::assertStringNotContainsString('<loc>https://example.test/s/en/</loc>', $xml);
+        self::assertStringNotContainsString('<loc>https://example.test/s/en</loc>', $xml);
     }
 
     public function testStaleEditorCannotOverwriteAConcurrentSave(): void

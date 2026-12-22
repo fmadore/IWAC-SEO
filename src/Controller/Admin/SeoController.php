@@ -12,7 +12,7 @@ use IwacSeo\Service\CitationFormatter;
 use IwacSeo\Service\Hreflang;
 use IwacSeo\Service\IdentifierLookup;
 use IwacSeo\Service\IndexNowKey;
-use IwacSeo\Service\PageCitationData;
+use IwacSeo\Service\PageSeoInput;
 use IwacSeo\Service\PageSeoStore;
 use IwacSeo\Service\PingRepository;
 use IwacSeo\Service\ResourceUrl;
@@ -20,11 +20,15 @@ use IwacSeo\Service\SettingsGate;
 use IwacSeo\Service\SitemapGenerator;
 use IwacSeo\Service\SiteResolver;
 use IwacSeo\Service\UrlPolicy;
-use Laminas\Mvc\Controller\AbstractActionController;
+use Laminas\Form\Form;
 use Laminas\Http\Response;
+use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
+use Omeka\Api\Exception\NotFoundException;
+use Omeka\Api\Exception\PermissionDeniedException;
 use Omeka\Api\Manager as ApiManager;
 use Omeka\Api\Representation\SiteRepresentation;
+use Omeka\Form\ConfirmForm;
 
 /**
  * Admin → SEO. A status dashboard (what is configured, sitemap URLs + counts,
@@ -55,24 +59,31 @@ class SeoController extends AbstractActionController
         $site = $this->resolveSite();
         $hostUrl = $site ? $this->hostUrl($site) : '';
         $indexNowKey = $this->settings->text('iwac_seo_indexnow_key');
-        $preview = null;
-        $previewId = (int) $this->params()->fromQuery('item_id', 0);
+        $preview = $previewItem = null;
+        $previewId = max(0, (int) $this->params()->fromQuery('item_id', 0));
         if ($previewId > 0 && $site !== null) {
             try {
-                $preview = $this->citationPreview($this->api->read('items', $previewId)->getContent(), $site);
-            } catch (\Omeka\Api\Exception\NotFoundException $error) {
-                $this->messenger()->addError('Item not found.'); // @translate
+                $previewItem = $this->api->read('items', $previewId)->getContent();
+                $preview = $this->citationPreview($previewItem, $site);
+            } catch (NotFoundException | PermissionDeniedException $error) {
+                $this->messenger()->addError(sprintf(
+                    $this->translate('No item has the ID %d, or you are not allowed to view it.'), // @translate
+                    $previewId
+                ));
             }
         }
-
         $view = new ViewModel([
             'site'           => $site,
             'citationPreview' => $preview,
+            'previewId'      => $previewId,
+            'previewItem'    => $previewItem,
             'originError'    => UrlPolicy::originError(),
             'queueCounts' => $this->pingRepository->counts(),
             'gscConfigured'  => $this->settings->text('iwac_seo_gsc_verification') !== '',
             'jsonLdEnabled'  => $this->settings->isOn('iwac_seo_jsonld_enabled', true),
             'citationEnabled' => $this->settings->isOn('iwac_seo_citation_meta', true),
+            'unapiEnabled'   => $this->settings->isOn('iwac_seo_unapi', true),
+            'noindexBrowse'  => $this->settings->isOn('iwac_seo_noindex_browse'),
             'sitemapEnabled' => $this->settings->isOn('iwac_seo_sitemap_enabled', true),
             'noindexSite'    => $this->settings->isOn('iwac_seo_noindex_site'),
             'pingEnabled'    => $this->settings->isOn('iwac_seo_ping_enabled'),
@@ -87,8 +98,8 @@ class SeoController extends AbstractActionController
             'hreflangCoverage' => $this->hreflangCoverage(),
             'identifierUrls' => PublicUrls::identifierUrlsActive(),
             'identifierReport' => $this->identifierReport(),
-            'confirmForm'    => $this->getForm(\Omeka\Form\ConfirmForm::class)
-                ->setAttribute('action', $this->url()->fromRoute('admin/iwac-seo/regenerate')),
+            'clearForm'      => $this->button('admin/iwac-seo/regenerate', 'Clear the sitemap cache'), // @translate
+            'retryForm'      => $this->button('admin/iwac-seo/retry', 'Send the failed URLs again'), // @translate
         ]);
         return $view->setTemplate('iwac-seo/admin/seo/dashboard');
     }
@@ -202,17 +213,49 @@ class SeoController extends AbstractActionController
 
     public function regenerateAction(): Response
     {
-        if ($this->httpRequest()->isPost()) {
-            $form = $this->getForm(\Omeka\Form\ConfirmForm::class);
-            $form->setData($this->params()->fromPost());
-            if ($form->isValid()) {
-                $this->generator->clearCache();
-                $this->messenger()->addSuccess('Sitemap cache cleared — it will be rebuilt on the next request.'); // @translate
-            } else {
-                $this->messenger()->addError('Invalid form submission.'); // @translate
-            }
+        if ($this->confirmed()) {
+            $this->generator->clearCache();
+            $this->messenger()->addSuccess('Sitemap cache cleared — it will be rebuilt on the next request.'); // @translate
         }
         return $this->redirect()->toRoute('admin/iwac-seo');
+    }
+
+    /** Queue every failed IndexNow URL again, as scripts/drain-indexnow.php --retry-failed does. */
+    public function retryAction(): Response
+    {
+        if ($this->confirmed()) {
+            $this->pingRepository->retryFailed();
+            $this->messenger()->addSuccess('The failed URLs are queued again: the next IndexNow run sends them.'); // @translate
+        }
+        return $this->redirect()->toRoute('admin/iwac-seo');
+    }
+
+    /**
+     * A one-button form posting to $route, with Omeka's CSRF token.
+     *
+     * @return Form<array<string,mixed>>
+     */
+    private function button(string $route, string $label): Form
+    {
+        $form = $this->getForm(ConfirmForm::class);
+        $form->get('submit')->setAttribute('value', $label);
+        $form->setAttribute('action', $this->url()->fromRoute($route));
+        return $form;
+    }
+
+    /** Whether this is a dashboard button's POST with a valid token. */
+    private function confirmed(): bool
+    {
+        if (!$this->httpRequest()->isPost()) {
+            return false;
+        }
+        $form = $this->getForm(ConfirmForm::class);
+        $form->setData($this->params()->fromPost());
+        if (!$form->isValid()) {
+            $this->messenger()->addError('This page had been open for too long, so nothing was done. Try again.'); // @translate
+            return false;
+        }
+        return true;
     }
 
     public function pagesAction(): ViewModel|Response
@@ -233,73 +276,68 @@ class SeoController extends AbstractActionController
         $this->pageSeoStore->setSite($site->id());
         $form = $this->getForm(PageSeoForm::class);
         $pages = $this->api->search('site_pages', ['site_id' => $site->id()])->getContent();
-        $pageTitles = [];
-        foreach ($pages as $page) {
-            $pageTitles[$page->id()] = (string) $page->title();
-        }
+        $overrides = $this->pageSeoStore->all();
 
         if ($this->httpRequest()->isPost()) {
-            $post = $this->params()->fromPost();
-            $form->setData($post);
-            if ($form->isValid()) {
-                $map = [];
-                $badDates = [];
-                foreach ((array) ($post['pages'] ?? []) as $pageId => $fields) {
-                    if (!is_array($fields) || !isset($pageTitles[(int) $pageId])) {
-                        continue;
-                    }
-                    $robots = (string) ($fields['robots'] ?? '');
-                    if (!in_array($robots, \IwacSeo\Service\PageIndexability::ROBOTS, true)) {
-                        $robots = '';
-                    }
-                    // A date the citation could not read would silently fall
-                    // back to the creation date; drop it and say so instead.
-                    $date = trim((string) ($fields['citation_date'] ?? ''));
-                    if ($date !== '' && !PageCitationData::isValidDate($date)) {
-                        $badDates[] = $pageTitles[(int) $pageId];
-                        $date = '';
-                    }
-                    $authors = preg_split('/\R/u', (string) ($fields['citation_authors'] ?? '')) ?: [];
-                    $overrides = array_filter([
-                        'title'       => trim((string) ($fields['title'] ?? '')),
-                        'description' => trim((string) ($fields['description'] ?? '')),
-                        'image'       => (int) ($fields['image'] ?? 0) ?: null,
-                        'robots'      => $robots,
-                        'citation_authors' => implode("\n", array_filter(array_map('trim', $authors), static fn ($a) => $a !== '')),
-                        'citation_title'   => trim((string) ($fields['citation_title'] ?? '')),
-                        'citation_date'    => $date,
-                    ], static fn ($v) => $v !== null && $v !== '');
-                    if ($overrides !== []) {
-                        $map[(int) $pageId] = $overrides;
-                    }
-                }
-                if (!$this->pageSeoStore->save($map, (string) ($post['revision'] ?? ''))) {
-                    $this->messenger()->addError('Another editor changed these settings. Reload the page before saving.'); // @translate
-                    return $this->redirect()->toRoute('admin/iwac-seo/pages', [], ['query' => ['site_id' => $site->id()]]);
-                }
-                $this->generator->clearCache();
+            $titles = [];
+            foreach ($pages as $page) {
+                $titles[(int) $page->id()] = (string) $page->title();
+            }
+            $input = PageSeoInput::fromPost($this->params()->fromPost('pages'), array_keys($titles), $overrides);
+            $error = $this->savePages($form, $input, $titles);
+            if ($error === null) {
                 $this->messenger()->addSuccess('Static-page SEO saved.'); // @translate
-                if ($badDates) {
-                    $this->messenger()->addWarning(sprintf(
-                        $this->translate('Citation date not saved, because it is not YYYY, YYYY-MM or YYYY-MM-DD: %s'), // @translate
-                        implode(', ', $badDates)
-                    ));
-                }
                 return $this->redirect()->toRoute('admin/iwac-seo/pages', [], ['query' => ['site_id' => $site->id()]]);
             }
-            $this->messenger()->addError('Invalid form submission.'); // @translate
+            // Not saved: show the form again with everything the editor typed,
+            // and a fresh token and revision, so that saving again works.
+            $this->messenger()->addError($error);
+            $overrides = $input->overrides;
         }
 
         $view = new ViewModel([
             'site'      => $site,
             'sites'     => $sites,
             'pages'     => $pages,
-            'overrides' => $this->pageSeoStore->all(),
+            'overrides' => $overrides,
             'defaultAuthors' => $this->defaultAuthors(),
+            'defaultDescription' => $this->settings->text('iwac_seo_default_description'),
             'form'      => $form,
             'revision'  => $this->pageSeoStore->revision(),
         ]);
         return $view->setTemplate('iwac-seo/admin/seo/pages');
+    }
+
+    /**
+     * Store the submitted overrides, or say why they were not.
+     *
+     * @param Form<array<string,mixed>> $form
+     * @param array<int,string> $titles page id => title
+     */
+    private function savePages(Form $form, PageSeoInput $input, array $titles): ?string
+    {
+        $names = static fn (array $ids): string => implode(', ', array_map(
+            static fn (int $id): string => $titles[$id] ?? '#' . $id,
+            $ids
+        ));
+        $form->setData($this->params()->fromPost());
+        if (!$form->isValid()) {
+            return $this->translate('This page had been open for too long, so nothing was saved. Your changes are still below: save them again.'); // @translate
+        }
+        if ($input->invalidDates !== []) {
+            return sprintf(
+                $this->translate('Nothing was saved yet. A citation date must be YYYY, YYYY-MM or YYYY-MM-DD: correct it on %s.'), // @translate
+                $names(array_keys($input->invalidDates))
+            );
+        }
+        if (!$this->pageSeoStore->save($input->overrides, (string) $this->params()->fromPost('revision', ''))) {
+            return sprintf(
+                $this->translate('Nothing was saved yet: another editor saved these settings while you were working. Your changes are still below, and saving again replaces theirs. The two differ on: %s.'), // @translate
+                $names($input->changedFrom($this->pageSeoStore->all())) ?: '—'
+            );
+        }
+        $this->generator->clearCache();
+        return null;
     }
 
     /**
@@ -308,7 +346,7 @@ class SeoController extends AbstractActionController
      * authority record, which is not a citable work.
      *
      * @return array{kind:string,missing:string[],styles:array<string,array<string,string>>}|null
-     *   styles: locale => style => formatted HTML
+     *   kind and missing: msgids; styles: locale => style => formatted HTML
      */
     private function citationPreview(\Omeka\Api\Representation\ItemRepresentation $item, SiteRepresentation $defaultSite): ?array
     {
@@ -323,7 +361,7 @@ class SeoController extends AbstractActionController
             if ($record === null) {
                 return null;
             }
-            $preview ??= ['kind' => $record->kind->value, 'missing' => CitationDiagnostics::missing($record), 'styles' => []];
+            $preview ??= ['kind' => CitationDiagnostics::kind($record->kind), 'missing' => CitationDiagnostics::missing($record), 'styles' => []];
             foreach (CitationFormatter::STYLES as $style) {
                 $preview['styles'][$locale][$style] = $this->citationFormatter->format($record, $style, $locale);
             }

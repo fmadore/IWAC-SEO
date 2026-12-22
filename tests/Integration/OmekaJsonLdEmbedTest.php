@@ -76,7 +76,7 @@ final class OmekaJsonLdEmbedTest extends TestCase
 
         $html = $this->configForm();
 
-        self::assertStringStartsWith('<ul class="messages"><li class="warning">Omeka still embeds its own JSON-LD', $html);
+        self::assertStringStartsWith('<ul class="messages iwac-seo-notices"><li class="warning">Omeka still embeds its own JSON-LD', $html);
         self::assertStringContainsString('pages of <em>Collection Islam Afrique de l&#039;Ouest</em>:', $html);
         self::assertStringNotContainsString('Islam West Africa Collection', $html);
         self::assertStringContainsString('“Disable JSON-LD embed”', $html);
@@ -154,7 +154,8 @@ final class OmekaJsonLdEmbedTest extends TestCase
         $helpers->setService('escapeHtml', $escape);
         // No translator here: the source string is what an English admin reads.
         $helpers->setService('translate', static fn (string $text): string => $text);
-        $helpers->setService('formCollection', static fn (): string => '<form></form>');
+        $helpers->setService('assetUrl', static fn (string $file): string => '/modules/IwacSeo/asset/' . $file);
+        $helpers->setService('formCollectionElementGroups', static fn (): string => '<form></form>');
         $view->setHelperPluginManager($helpers);
 
         $module = new \IwacSeo\Module();
