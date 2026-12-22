@@ -72,7 +72,7 @@ final class ModuleLifecycleTest extends TestCase
 
         $services = new ServiceManager();
         $services->setService('Omeka\\Connection', DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]));
-        $services->setService('Omeka\\Settings', $this->getMockBuilder(Settings::class)->disableOriginalConstructor()->getMock());
+        $services->setService('Omeka\\Settings', $this->createStub(Settings::class));
         $services->setService('Config', ['file_store' => ['local' => ['base_path' => $files]]]);
         $blocker = static function (string $class): void {
             if (str_starts_with($class, 'IwacSeo\\Service\\')) {

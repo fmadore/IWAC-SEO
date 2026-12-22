@@ -46,10 +46,7 @@ final class WiringIntegrationTest extends TestCase
 
     public function testMetadataServicesResolveThroughRealServiceManager(): void
     {
-        $settings = $this->getMockBuilder(Settings::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['get'])
-            ->getMock();
+        $settings = $this->createStub(Settings::class);
         $settings->method('get')->willReturnArgument(1);
 
         $services = new ServiceManager($this->config['service_manager']);
