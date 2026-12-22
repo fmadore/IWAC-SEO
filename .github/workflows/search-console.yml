@@ -40,9 +40,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_id=$(gh run list --workflow search-console.yml --branch "$GITHUB_REF_NAME" --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$run_id" ]; then
-            gh run download "$run_id" --name search-console-inspection --dir previous || echo 'Previous artifact unavailable; establishing a new baseline.'
+          # The newest run that kept its artifact: one run cancelled or failed
+          # before the upload must not reset the two-observation baseline.
+          for run_id in $(gh run list --workflow search-console.yml --branch "$GITHUB_REF_NAME" --status completed --limit 7 --json databaseId --jq '.[].databaseId'); do
+            if gh run download "$run_id" --name search-console-inspection --dir previous; then
+              break
+            fi
+          done
+          if [ ! -f previous/inspection.json ]; then
+            echo 'No previous artifact; establishing a new baseline.'
           fi
           mkdir -p monitor-results
           if [ -f previous/inspection.json ]; then

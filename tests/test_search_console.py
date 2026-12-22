@@ -55,6 +55,27 @@ class InspectionTest(unittest.TestCase):
         manifest = __import__("json").loads((Path(__file__).parents[1] / "config/search-console-urls.json").read_text(encoding="utf-8"))
         self.assertTrue(all(live.expected_alternates(entry) for entry in manifest), "every sentinel has language versions to assert")
 
+    def test_sitemaps_are_judged_together(self):
+        item = "https://islam.zmo.de/afrique_ouest/item/iwac-article-000000"
+        fr, en = "https://islam.zmo.de/afrique_ouest/page/accueil", "https://islam.zmo.de/westafrica/page/home"
+        good = {"p1": [fr], "p2": [en], "i1": [item + "1", item + "2"], "i2": [item + "3"]}
+        problems, index = live.audit_sitemaps(good, 3)
+        self.assertEqual(([], []), (sum(problems.values(), []), index))
+
+        # What 1.9.1 served: each later file a copy of the first.
+        copies = {"p1": [fr], "p2": [fr], "i1": [item + "1", item + "2"], "i2": [item + "1", item + "2"], "i3": []}
+        problems, index = live.audit_sitemaps(copies, 30)
+        self.assertEqual(["1 URLs already listed in p1"], problems["p2"])
+        self.assertEqual(["2 URLs already listed in i1"], problems["i2"])
+        self.assertEqual(["empty sitemap"], problems["i3"])
+        self.assertEqual(["sitemaps list 2 distinct items of 30 public ones",
+                          "no static page of westafrica is in a sitemap"], index)
+
+    def test_sitemap_locations_leave_images_out(self):
+        xml = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' \
+            '<url><loc>https://x/a?b=1&amp;c=2</loc><image:image><image:loc>https://x/a.jpg</image:loc></image:image></url></urlset>'
+        self.assertEqual(["https://x/a?b=1&c=2"], live.locations(xml))
+
     def test_live_html_ignores_fake_body_metadata(self):
         html = '<head></head><body><meta name="description" content="Fake"><script type="application/ld+json">{}</script></body>'
         self.assertIn("missing JSON-LD", live.validate(html, {"url": "https://example.org/"})[1])
