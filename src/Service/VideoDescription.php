@@ -134,11 +134,12 @@ final class VideoDescription
      * "April 2022", or "2022" — whatever precision the archive holds.
      *
      * @return ?array{0:string,1:bool} [text, names a day] or null when the
-     *   value is not a date the archive's convention can produce
+     *   value is not a date the archive's convention can produce, or is an
+     *   interval ("2009-05/2009-08"), which "in May 2009" would misstate
      */
     private static function date(?string $raw, string $locale): ?array
     {
-        if ($raw === null || preg_match('/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?/', $raw, $m) !== 1) {
+        if ($raw === null || preg_match('/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?=$|T)/D', trim($raw), $m) !== 1) {
             return null;
         }
         $year = $m[1];

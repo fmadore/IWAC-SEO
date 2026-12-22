@@ -703,4 +703,48 @@ final class CitationFormatterTest extends TestCase
         $record = $this->record(['kind' => 'newspaper', 'title' => 'T', 'container' => 'Le Pays', 'pageFirst' => 'A-12']);
         $this->assertStringContainsString('A-12', $this->formatter->format($record, 'apa', 'en'));
     }
+
+    public function testInitialsWrittenWithoutASpaceAreSeparateNames(): void
+    {
+        $apa = fn (string $given): string => $this->formatter->format(
+            $this->record(['kind' => 'book', 'title' => 'T', 'authors' => [$this->person($given, 'Miles')]]),
+            'apa',
+            'en'
+        );
+        self::assertStringStartsWith('Miles, W. F. S. ', $apa('William F.S.'));
+        self::assertStringStartsWith('Miles, D. I. ', $apa('D.I.'));
+        self::assertStringStartsWith('Miles, J.-L. ', $apa('Jean-Louis'));
+        self::assertStringStartsWith('Miles, J.-L. ', $apa('J.-L.'));
+    }
+
+    /** @return array<string,array{string,string}> */
+    public static function orphanedParts(): array
+    {
+        return [
+            'article, chicago' => ['article', 'chicago'],
+            'article, apa' => ['article', 'apa'],
+            'article, mla' => ['article', 'mla'],
+            'chapter, chicago' => ['chapter', 'chicago'],
+            'chapter, apa' => ['chapter', 'apa'],
+            'chapter, mla' => ['chapter', 'mla'],
+            'review, mla' => ['review', 'mla'],
+            'issue, apa' => ['periodical-issue', 'apa'],
+        ];
+    }
+
+    /** A part whose record names no journal or book leaves no orphan comma. */
+    #[\PHPUnit\Framework\Attributes\DataProvider('orphanedParts')]
+    public function testAPartWithoutItsContainerLeavesNoStrayPunctuation(string $kind, string $style): void
+    {
+        foreach ([['volume' => '12', 'issue' => '3'], ['issue' => '3'], []] as $numbers) {
+            $html = $this->formatter->format($this->record($numbers + [
+                'kind' => $kind, 'title' => 'A part', 'pageFirst' => '3', 'pageLast' => '9',
+                'authors' => [$this->person('Zakaria', 'Soré')],
+                'editors' => [$this->person('Muriel', 'Gomez-Perez')],
+                'issued' => ['year' => 2026, 'month' => null, 'day' => null, 'literal' => '2026'],
+            ]), $style, 'en');
+            self::assertDoesNotMatchRegularExpression('/(?:[.”)] |^),|  |, ,|\( |,\.|\.\./u', $html, $html);
+            self::assertStringContainsString('3–9', $html);
+        }
+    }
 }

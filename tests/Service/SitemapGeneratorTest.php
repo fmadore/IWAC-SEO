@@ -84,6 +84,12 @@ final class SitemapGeneratorTest extends TestCase
         $this->assertSame(['1.0', '0.8', '0.5', '0.4'], $this->values($document, '//sm:priority'));
     }
 
+    public function testASiteWithoutAHomePageIsListedAtTheUrlThatAnswers(): void
+    {
+        $xml = $this->generator([])->buildPages('https://islam.zmo.de/afrique_ouest', 7, 0, [])->xml;
+        $this->assertSame(['https://islam.zmo.de/afrique_ouest'], $this->values($xml, '//sm:loc'));
+    }
+
     public function testItemChunkCarriesImagesAndReciprocalAlternates(): void
     {
         $this->repository->items = [

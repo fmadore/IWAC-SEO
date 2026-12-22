@@ -34,6 +34,8 @@ return $instance + [
             Service\PageSeoStore::class     => Service\PageSeoStoreFactory::class,
             Service\Pinger::class           => Service\PingerFactory::class,
             Service\PingQueue::class       => Service\PingQueueFactory::class,
+            Service\PingRepository::class  => Service\PingRepositoryFactory::class,
+            Service\ContentChanges::class  => Service\ContentChangesFactory::class,
             Service\Hreflang::class         => Service\HreflangFactory::class,
             Service\SiteResolver::class     => Service\SiteResolverFactory::class,
             Service\SettingsGate::class    => Service\SettingsGateFactory::class,

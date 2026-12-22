@@ -11,6 +11,21 @@ final class UrlPolicy
     /** @var array<string,?string> validated origin per raw environment value */
     private static array $origins = [];
 
+    /**
+     * Click identifiers that networks, mailers and analytics append to a link.
+     * They change nothing on the page, so its canonical leaves them out.
+     */
+    private const TRACKING = [
+        'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'gad_source', 'gad_campaignid', 'srsltid', // Google
+        'fbclid', 'igsh', 'igshid', 'msclkid', 'twclid', 'ttclid', 'li_fat_id', 'yclid', 'ysclid',
+        'mc_cid', 'mc_eid', 'mkt_tok', '_hsenc', '_hsmi', // Mailchimp, Marketo, HubSpot
+        '_ga', '_gl',
+    ];
+
+    /** Families of them: Google Analytics, Matomo (new and old names). */
+    private const TRACKING_PREFIXES = ['utm_', 'mtm_', 'pk_'];
+
+    /** $url without its fragment, tracking parameters and `page=1`; the rest sorted by name. */
     public static function canonical(string $url): string
     {
         $url = explode('#', $url, 2)[0];
@@ -18,30 +33,63 @@ final class UrlPolicy
         if (!is_string($query)) {
             return $url;
         }
-        parse_str($query, $params);
-        foreach (array_keys($params) as $key) {
-            // parse_str() turns a numeric key ("?0=1") into an int, which
-            // strtolower() refuses under strict_types: cast, or any visitor
-            // can 500 the page with a one-character query string.
-            $name = strtolower((string) $key);
-            if (str_starts_with($name, 'utm_') || in_array($name, ['gclid', 'fbclid', 'msclkid'], true)) {
-                unset($params[$key]);
-            }
-        }
-        if (isset($params['page']) && is_scalar($params['page']) && (string) $params['page'] === '1') {
-            unset($params['page']);
-        }
-        ksort($params);
-        return Text::withoutQuery($url) . ($params ? '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986) : '');
+        $kept = array_filter(
+            self::pairs($query),
+            static fn (array $pair): bool => !self::isTracking($pair[0]) && $pair !== ['page', '1']
+        );
+        // Stable, so a repeated name keeps its values in order.
+        usort($kept, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+        $query = implode('&', array_map(
+            static fn (array $pair): string => rawurlencode($pair[0]) . '=' . rawurlencode($pair[1]),
+            $kept
+        ));
+        return Text::withoutQuery($url) . ($query !== '' ? '?' . $query : '');
     }
 
+    /** Whether the page is a filtered or sorted variant: anything but a page number is. */
     public static function isFiltered(string $url): bool
     {
-        parse_str((string) parse_url(self::canonical($url), PHP_URL_QUERY), $params);
-        if (isset($params['page']) && is_scalar($params['page']) && ctype_digit((string) $params['page'])) {
-            unset($params['page']);
+        foreach (self::pairs((string) parse_url(self::canonical($url), PHP_URL_QUERY)) as [$name, $value]) {
+            if ($name !== 'page' || !ctype_digit($value)) {
+                return true;
+            }
         }
-        return $params !== [];
+        return false;
+    }
+
+    /**
+     * The query's parameters as the URL names them. Not parse_str(), which
+     * renames them to be PHP variables (IwacSearch's `f.country` came back as
+     * `f_country`, a parameter nothing reads) and drops all but the last of a
+     * repeated name.
+     *
+     * @return list<array{string,string}> decoded [name, value] pairs, in order
+     */
+    private static function pairs(string $query): array
+    {
+        $pairs = [];
+        foreach (explode('&', $query) as $part) {
+            $pair = explode('=', $part, 2);
+            $name = urldecode($pair[0]);
+            if ($name !== '') {
+                $pairs[] = [$name, urldecode($pair[1] ?? '')];
+            }
+        }
+        return $pairs;
+    }
+
+    private static function isTracking(string $name): bool
+    {
+        $name = strtolower($name);
+        if (in_array($name, self::TRACKING, true)) {
+            return true;
+        }
+        foreach (self::TRACKING_PREFIXES as $prefix) {
+            if (str_starts_with($name, $prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -112,7 +160,10 @@ final class UrlPolicy
      * file_store.local.base_uri, Omeka's LocalFactory builds those from the
      * request's own scheme and Host, so behind a proxy they name the backend.
      * A root-relative URL, or one on the host the request arrived on, moves to
-     * the public origin; any other host (a CDN, a remote file store) is kept.
+     * the public origin. So does one already on the public host, for its
+     * scheme: Omeka S 4.3 builds them from its own "server URL" setting, which
+     * an upgrade behind a TLS proxy can record as http. Any other host (a CDN,
+     * a remote file store) is kept.
      */
     public static function publicFileUrl(string $url): string
     {
@@ -122,11 +173,7 @@ final class UrlPolicy
         if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
             return self::publicUrl($url);
         }
-        $host = parse_url($url, PHP_URL_HOST);
-        $request = self::requestHost();
-        return is_string($host) && $request !== null && strcasecmp($host, $request) === 0
-            ? self::publicUrl($url)
-            : $url;
+        return self::isOwnHost($url, self::requestHost()) ? self::publicUrl($url) : $url;
     }
 
     /** The host the request arrived on, as Laminas's ServerUrl reads it; null outside a web request. */

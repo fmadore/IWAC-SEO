@@ -101,7 +101,7 @@ final class Signposting
             }
         }
 
-        $links[] = ['rel' => 'type', 'href' => 'https://schema.org/' . $this->schemaType($resource)];
+        $links[] = ['rel' => 'type', 'href' => 'https://schema.org/' . $this->structuredData->typeFor($resource)];
         $links[] = ['rel' => 'type', 'href' => 'https://schema.org/AboutPage'];
 
         if ($resource instanceof ItemRepresentation) {
@@ -189,16 +189,6 @@ final class Signposting
             ];
         }
         return $out;
-    }
-
-    /** What the page is about, as a schema.org type. */
-    private function schemaType(AbstractResourceEntityRepresentation $resource): string
-    {
-        return match (true) {
-            $resource instanceof ItemSetRepresentation => 'Collection',
-            $resource instanceof MediaRepresentation => 'MediaObject',
-            default => $this->structuredData->typeFor($resource),
-        };
     }
 
     /**

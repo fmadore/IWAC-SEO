@@ -25,7 +25,7 @@ final class SeoControllerFactory implements FactoryInterface
             $container->get(Hreflang::class),
             $container->get(\IwacSeo\Service\CitationData::class),
             $container->get(\IwacSeo\Service\CitationFormatter::class),
-            new \IwacSeo\Service\PingRepository($container->get('Omeka\Connection')),
+            $container->get(\IwacSeo\Service\PingRepository::class),
             (array) ($container->get('Config')['iwac_seo']['citation']['page']['authors'] ?? []),
             $container->get(\IwacSeo\Service\IdentifierLookup::class),
         );

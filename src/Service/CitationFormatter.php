@@ -113,7 +113,7 @@ final class CitationFormatter
                 }
                 $year = $this->year($record);
                 if ($year !== null) {
-                    $seg .= ' (' . $this->esc($year) . ')';
+                    $seg = ltrim($seg . ' (' . $this->esc($year) . ')');
                 }
                 $pages = $this->pages($record);
                 if ($pages !== null) {
@@ -123,16 +123,12 @@ final class CitationFormatter
                 break;
 
             case CitationKind::Chapter:
-                $seg = $record->bookTitle !== null ? $this->str($locale, 'in') . ' ' . $this->italic($record->bookTitle) : '';
                 $eds = $this->nameList($record->editors, $locale, 'chicago', false);
-                if ($eds !== '') {
-                    $seg .= ', ' . $this->editedBy($eds, $locale);
-                }
-                $pages = $this->pages($record);
-                if ($pages !== null) {
-                    $seg .= ', ' . $this->esc($pages);
-                }
-                $parts[] = $this->terminate($seg);
+                $parts[] = $this->terminate($this->elements(
+                    $record->bookTitle !== null ? $this->str($locale, 'in') . ' ' . $this->italic($record->bookTitle) : '',
+                    $eds !== '' ? $this->editedBy($eds, $locale) : '',
+                    $this->esc($this->pages($record))
+                ));
                 $parts[] = $this->terminate($this->publisherYear($record));
                 break;
 
@@ -227,20 +223,7 @@ final class CitationFormatter
         switch ($kind) {
             case CitationKind::Article:
             case CitationKind::Review:
-                $seg = $this->italic($record->container);
-                $vol = $this->esc($record->volume);
-                if ($vol !== '') {
-                    $seg .= ', ' . $this->italic($record->volume);
-                }
-                if ($record->issue !== null) {
-                    // "Journal, 12(3)" — with no volume, "Journal (264)": no comma.
-                    $seg .= ($vol === '' && $seg !== '' ? ' ' : '') . '(' . $this->esc($record->issue) . ')';
-                }
-                $pages = $this->pages($record);
-                if ($pages !== null) {
-                    $seg .= ', ' . $this->esc($pages);
-                }
-                $parts[] = $this->terminate($seg);
+                $parts[] = $this->terminate($this->apaPeriodical($record));
                 break;
 
             case CitationKind::Chapter:
@@ -251,9 +234,10 @@ final class CitationFormatter
                     $seg .= $eds . ' ' . $this->editorRole(count($record->editors), 'apa', $locale) . ', ';
                 }
                 $seg .= $this->italic($record->bookTitle);
+                $seg = rtrim($seg, ', ');
                 $pages = $this->pages($record);
                 if ($pages !== null) {
-                    $seg .= ' (' . $this->pageLabel($record, $locale) . ' ' . $this->esc($pages) . ')';
+                    $seg = ltrim($seg . ' (' . $this->pageLabel($record, $locale) . ' ' . $this->esc($pages) . ')');
                 }
                 $parts[] = $this->terminate($seg);
                 if ($this->esc($record->publisher) !== '') {
@@ -265,20 +249,7 @@ final class CitationFormatter
             case CitationKind::Magazine:
             case CitationKind::PeriodicalIssue:
             case CitationKind::Post:
-                $seg = $this->italic($record->container);
-                if ($record->volume !== null) {
-                    $seg .= ', ' . $this->italic($record->volume);
-                }
-                if ($record->issue !== null) {
-                    // "Periodical, 12(3)" — with no volume, "Periodical (48–49)":
-                    // no comma, but never "Periodical(48–49)" either.
-                    $seg .= ($record->volume === null && $seg !== '' ? ' ' : '')
-                        . '(' . $this->esc($record->issue) . ')';
-                }
-                $pages = $this->pages($record);
-                if ($pages !== null) {
-                    $seg .= ', ' . $this->esc($pages);
-                }
+                $seg = $this->apaPeriodical($record);
                 if ($creator === '' && $title === '') {
                     // An issue titled only "Periodical #721" and with no
                     // creator: the periodical takes the author slot.
@@ -339,39 +310,25 @@ final class CitationFormatter
         switch ($kind) {
             case CitationKind::Article:
             case CitationKind::Review:
-                $seg = $this->italic($record->container);
-                if ($record->volume !== null) {
-                    $seg .= ', ' . $this->str($locale, 'vol') . ' ' . $this->esc($record->volume);
-                }
-                if ($record->issue !== null) {
-                    $seg .= ', ' . $this->str($locale, 'no') . ' ' . $this->esc($record->issue);
-                }
-                $year = $this->year($record);
-                if ($year !== null) {
-                    $seg .= ', ' . $this->esc($year);
-                }
                 $pages = $this->pages($record);
-                if ($pages !== null) {
-                    $seg .= ', ' . $this->pageLabel($record, $locale) . ' ' . $this->esc($pages);
-                }
-                $parts[] = $this->terminate($seg);
+                $parts[] = $this->terminate($this->elements(
+                    $this->italic($record->container),
+                    $record->volume !== null ? $this->str($locale, 'vol') . ' ' . $this->esc($record->volume) : '',
+                    $record->issue !== null ? $this->str($locale, 'no') . ' ' . $this->esc($record->issue) : '',
+                    $this->esc($this->year($record)),
+                    $pages !== null ? $this->pageLabel($record, $locale) . ' ' . $this->esc($pages) : ''
+                ));
                 break;
 
             case CitationKind::Chapter:
-                $seg = $this->italic($record->bookTitle);
                 $eds = $this->nameList($record->editors, $locale, 'mla', false);
-                if ($eds !== '') {
-                    $seg .= ', ' . $this->editedBy($eds, $locale);
-                }
-                $py = $this->publisherYear($record); // publisher, year
-                if ($py !== '') {
-                    $seg .= ', ' . $py;
-                }
                 $pages = $this->pages($record);
-                if ($pages !== null) {
-                    $seg .= ', ' . $this->pageLabel($record, $locale) . ' ' . $this->esc($pages);
-                }
-                $parts[] = $this->terminate($seg);
+                $parts[] = $this->terminate($this->elements(
+                    $this->italic($record->bookTitle),
+                    $eds !== '' ? $this->editedBy($eds, $locale) : '',
+                    $this->publisherYear($record), // publisher, year
+                    $pages !== null ? $this->pageLabel($record, $locale) . ' ' . $this->esc($pages) : ''
+                ));
                 break;
 
             case CitationKind::Newspaper:
@@ -387,11 +344,7 @@ final class CitationFormatter
                     $this->fullDate($record, $locale, 'mla'),
                     $pages !== null ? $this->pageLabel($record, $locale) . ' ' . $this->esc($pages) : '',
                 ]);
-                $seg = $this->italic($record->container);
-                if ($elements) {
-                    $seg = $seg !== '' ? $seg . ', ' . implode(', ', $elements) : $this->ucfirst(implode(', ', $elements));
-                }
-                $parts[] = $this->terminate($seg);
+                $parts[] = $this->terminate($this->elements($this->italic($record->container), ...$elements));
                 break;
 
             case CitationKind::Webpage:
@@ -659,6 +612,8 @@ final class CitationFormatter
     private function initials(string $given): string
     {
         $out = [];
+        // "F.S." is two names set without a space, not one: "W. F. S.".
+        $given = preg_replace('/\.(?=\p{L})/u', '. ', $given) ?? $given;
         foreach (preg_split('/\s+/', trim($given)) ?: [] as $word) {
             if ($word === '') {
                 continue;
@@ -673,6 +628,34 @@ final class CitationFormatter
     }
 
     // ─── Shared segment builders ─────────────────────────────────────────────
+
+    /**
+     * Comma-separated elements, leaving out the empty ones. A record without
+     * the first (no journal, no book title) starts at the next, capitalised.
+     */
+    private function elements(string $first, string ...$rest): string
+    {
+        $rest = implode(', ', array_filter($rest, static fn (string $part): bool => $part !== ''));
+        if ($first === '' || $rest === '') {
+            return $first !== '' ? $first : $this->ucfirst($rest);
+        }
+        return $first . ', ' . $rest;
+    }
+
+    /**
+     * APA's periodical element: "Journal, 12(3), 1–20". With no volume the
+     * issue follows the name without a comma: "Journal (264)".
+     */
+    private function apaPeriodical(CitationRecord $record): string
+    {
+        $issue = $record->issue !== null ? '(' . $this->esc($record->issue) . ')' : '';
+        $name = $this->italic($record->container);
+        $volume = $this->italic($record->volume);
+        if ($volume === '') {
+            $name = trim($name . ' ' . $issue);
+        }
+        return $this->elements($name, $volume !== '' ? $volume . $issue : '', $this->esc($this->pages($record)));
+    }
 
     private function volumeIssue(CitationRecord $record, string $locale): string
     {
