@@ -29,15 +29,11 @@ namespace IwacSeo;
 use IwacSeo\Router\CanonicalRedirect;
 use IwacSeo\Router\IwacIdentifier;
 use IwacSeo\Router\PublicUrls;
+use IwacSeo\Service\ContentChanges;
 use IwacSeo\Service\HeadMetadata;
 use IwacSeo\Service\IdentifierLookup;
 use IwacSeo\Service\PageSeoStore;
-use IwacSeo\Service\PingQueue;
-use IwacSeo\Service\ResourceUrl;
-use IwacSeo\Service\SettingsGate;
 use IwacSeo\Service\Signposting;
-use IwacSeo\Service\SitemapGenerator;
-use IwacSeo\Service\SiteResolver;
 use Laminas\EventManager\EventInterface;
 use Laminas\EventManager\SharedEventManagerInterface;
 use Laminas\Http\Header\GenericMultiHeader;
@@ -99,26 +95,6 @@ class Module extends AbstractModule
         'iwac_seo_noindex_browse'  => '1',
         'iwac_seo_sitemap_ttl'     => '86400',
     ];
-
-    /**
-     * What an API request's pre-events noted for its post-event, which can no
-     * longer read it: whether the record an update changes was public before,
-     * and the URL of a record a delete removes. Keyed by the request object, so
-     * an entry lives exactly as long as its request (batch operations finalize
-     * each sub-request separately).
-     *
-     * @var \WeakMap<ApiRequest,bool>
-     */
-    private \WeakMap $wasPublic;
-
-    /** @var \WeakMap<ApiRequest,string> */
-    private \WeakMap $deletedUrls;
-
-    public function __construct()
-    {
-        $this->wasPublic = new \WeakMap();
-        $this->deletedUrls = new \WeakMap();
-    }
 
     /** @return array<string,mixed> */
     public function getConfig(): array
@@ -314,19 +290,20 @@ class Module extends AbstractModule
         // fastest way to tell engines a URL vanished (they recrawl → 404).
         // Item sets have their own child sitemap, so their edits count too.
         // The pre-events note what the post-events can no longer read: the
-        // visibility a record had before an update, and the URL of a record
-        // being deleted.
+        // public URL a record had before it was updated or deleted.
         $contentAdapters = [
             'Omeka\Api\Adapter\ItemAdapter',
             'Omeka\Api\Adapter\ItemSetAdapter',
             'Omeka\Api\Adapter\SitePageAdapter',
         ];
+        // Resolved when an event fires, not here: most requests save nothing.
+        $changes = fn (): ContentChanges => $this->getServiceLocator()->get(ContentChanges::class);
         foreach ($contentAdapters as $adapter) {
-            $sharedEventManager->attach($adapter, 'api.hydrate.pre', [$this, 'noteVisibility']);
-            $sharedEventManager->attach($adapter, 'api.delete.pre', [$this, 'noteDeletion']);
-            $sharedEventManager->attach($adapter, 'api.create.post', [$this, 'handleContentChange']);
-            $sharedEventManager->attach($adapter, 'api.update.post', [$this, 'handleContentChange']);
-            $sharedEventManager->attach($adapter, 'api.delete.post', [$this, 'handleContentChange']);
+            $sharedEventManager->attach($adapter, 'api.hydrate.pre', static fn (EventInterface $event) => $changes()->beforeUpdate($event));
+            $sharedEventManager->attach($adapter, 'api.delete.pre', static fn (EventInterface $event) => $changes()->beforeDelete($event));
+            foreach (['api.create.post', 'api.update.post', 'api.delete.post'] as $name) {
+                $sharedEventManager->attach($adapter, $name, static fn (EventInterface $event) => $changes()->afterChange($event));
+            }
         }
 
         // Changes that alter a sitemap without being a sitemap URL of their
@@ -334,9 +311,9 @@ class Module extends AbstractModule
         // navigation or homepage (page order and priority). They clear the
         // cache and queue no IndexNow ping.
         foreach (['Omeka\Api\Adapter\MediaAdapter', 'Omeka\Api\Adapter\SiteAdapter'] as $adapter) {
-            $sharedEventManager->attach($adapter, 'api.create.post', [$this, 'handleSitemapChange']);
-            $sharedEventManager->attach($adapter, 'api.update.post', [$this, 'handleSitemapChange']);
-            $sharedEventManager->attach($adapter, 'api.delete.post', [$this, 'handleSitemapChange']);
+            foreach (['api.create.post', 'api.update.post', 'api.delete.post'] as $name) {
+                $sharedEventManager->attach($adapter, $name, static fn () => $changes()->invalidateSitemap());
+            }
         }
     }
 
@@ -493,130 +470,6 @@ class Module extends AbstractModule
         }
     }
 
-    // ─── API listener: queue IndexNow pings ─────────────────────────────────
-
-    /**
-     * Note whether a record was public before an update changes it, so an
-     * edit that makes it private can be pinged too. api.hydrate.pre is the
-     * last point at which the entity still holds its stored visibility.
-     * @param AnyEvent $event
-     */
-    public function noteVisibility(EventInterface $event): void
-    {
-        $request = $event->getParam('request');
-        $entity = $event->getParam('entity');
-        if (
-            !$request instanceof ApiRequest
-            || $request->getOperation() !== ApiRequest::UPDATE
-            || !is_object($entity) || !method_exists($entity, 'isPublic')
-        ) {
-            return;
-        }
-        $this->wasPublic[$request] = (bool) $entity->isPublic();
-    }
-
-    /**
-     * Note the URL of a record about to be deleted. By api.delete.post
-     * Doctrine has cleared the entity's id, so the URL can no longer be built.
-     * The ping itself waits for the post-event: a delete that fails pings
-     * nothing.
-     * @param AnyEvent $event
-     */
-    public function noteDeletion(EventInterface $event): void
-    {
-        $request = $event->getParam('request');
-        $adapter = $event->getTarget();
-        if (
-            !$request instanceof ApiRequest
-            || !is_object($adapter) || !method_exists($adapter, 'findEntity')
-            || !$this->getServiceLocator()->get(PingQueue::class)->isEnabled()
-        ) {
-            return;
-        }
-        try {
-            $entity = $adapter->findEntity($request->getId(), $request);
-        } catch (\Throwable $e) {
-            return;
-        }
-        $url = is_object($entity) ? $this->publicUrl($adapter, $entity) : null;
-        if ($url !== null) {
-            $this->deletedUrls[$request] = $url;
-        }
-    }
-
-    /** @param AnyEvent $event */
-    public function handleContentChange(EventInterface $event): void
-    {
-        $services = $this->getServiceLocator();
-
-        $response = $event->getParam('response');
-        $entity = $response ? $response->getContent() : null;
-        if (!is_object($entity)) {
-            return;
-        }
-        // Read what the request's pre-events noted, whether or not a ping follows.
-        $request = $event->getParam('request');
-        $wasPublic = false;
-        $deletedUrl = null;
-        if ($request instanceof ApiRequest) {
-            $wasPublic = $this->wasPublic[$request] ?? false;
-            $deletedUrl = $this->deletedUrls[$request] ?? null;
-            unset($this->wasPublic[$request], $this->deletedUrls[$request]);
-        }
-
-        $this->invalidateSitemap();
-        // The save may have given the record its identifier, or changed it.
-        $this->forgetIdentifier($event->getTarget(), $entity);
-
-        $queue = $services->get(PingQueue::class);
-        if (!$queue->isEnabled()) {
-            return;
-        }
-        // Creates and updates announce a public URL, and so does an update
-        // that has just made a record private, so engines recrawl and drop it.
-        // A delete is pinged regardless of visibility, at the URL noted before
-        // the deletion.
-        if ((string) $event->getName() === 'api.delete.post') {
-            $url = $deletedUrl;
-        } else {
-            $isPublic = !method_exists($entity, 'isPublic') || $entity->isPublic();
-            $url = $isPublic || $wasPublic ? $this->publicUrl($event->getTarget(), $entity) : null;
-        }
-        if ($url === null) {
-            return;
-        }
-
-        try {
-            $queue->push($url);
-            $queue->dispatchIfDue();
-        } catch (\Throwable $error) {
-            $services->get('Omeka\Logger')->err('IwacSeo: failed to queue an IndexNow URL.', [
-                'url' => $url,
-                'exception' => $error,
-            ]);
-        }
-    }
-
-    /** Drop what the identifier lookup memoised for a saved item or item set. */
-    private function forgetIdentifier(mixed $adapter, object $entity): void
-    {
-        $type = is_object($adapter) && method_exists($adapter, 'getResourceName') ? $adapter->getResourceName() : null;
-        if (!in_array($type, [IwacIdentifier::ITEMS, IwacIdentifier::ITEM_SETS], true) || !method_exists($entity, 'getId')) {
-            return;
-        }
-        try {
-            $this->getServiceLocator()->get(IdentifierLookup::class)->forget($type, (int) $entity->getId());
-        } catch (\Throwable $e) {
-            // nothing memoised to drop
-        }
-    }
-
-    /** @param AnyEvent $event */
-    public function handleSitemapChange(EventInterface $event): void
-    {
-        $this->invalidateSitemap();
-    }
-
     // ─── Module configuration form ──────────────────────────────────────────
 
     public function getConfigForm(PhpRenderer $renderer)
@@ -637,7 +490,7 @@ class Module extends AbstractModule
         }
         $form->setData($data);
 
-        return $this->omekaJsonLdWarning($renderer) . $renderer->formCollection($form, false);
+        return $this->omekaJsonLdWarning($renderer) . $renderer->formCollectionElementGroups($form);
     }
 
     /**
@@ -660,7 +513,8 @@ class Module extends AbstractModule
             $renderer->escapeHtml($renderer->translate('Omeka still embeds its own JSON-LD in the record and browse pages of %s: the whole API representation of each resource, 2–4 MB on an authority record, which search engines truncate and report as unparsable structured data beside this module’s schema.org block. On each of these sites, tick “Disable JSON-LD embed” under Sites → the site → Settings → General.')), // @translate
             $names
         );
-        return '<ul class="messages"><li class="warning">' . $message . '</li></ul>';
+        $renderer->headLink()->appendStylesheet($renderer->assetUrl('css/admin.css', 'IwacSeo'));
+        return '<ul class="messages iwac-seo-notices"><li class="warning">' . $message . '</li></ul>';
     }
 
     public function handleConfigForm(AbstractController $controller)
@@ -688,28 +542,6 @@ class Module extends AbstractModule
     }
 
     // ─── Internals ──────────────────────────────────────────────────────────
-
-    /**
-     * Invalidate the sitemap cache so a change shows up on the next crawl
-     * instead of after the TTL. Any create/update can affect the URL set or a
-     * <lastmod> (including a public→private edit), so there is no public check.
-     * The sweep of the cached files is debounced per request, so a bulk import
-     * pays for it once; the generation stamp is still renewed on every save,
-     * which is what keeps a concurrent rebuild from publishing a stale
-     * document ({@see Service\Sitemap\XmlCache::clear()}).
-     */
-    private function invalidateSitemap(): void
-    {
-        $services = $this->getServiceLocator();
-        if (!$services->get(SettingsGate::class)->isOn('iwac_seo_sitemap_enabled', true)) {
-            return;
-        }
-        try {
-            $services->get(SitemapGenerator::class)->clearCache();
-        } catch (\Throwable $e) {
-            // never let SEO bookkeeping break a save
-        }
-    }
 
     /** Set each default that has no stored value yet. */
     private function applyDefaults(\Omeka\Settings\Settings $settings): void
@@ -781,48 +613,6 @@ class Module extends AbstractModule
         try {
             $site = $view->currentSite();
             return $site instanceof SiteRepresentation ? $site : null;
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
-    /**
-     * The URL a record is pinged at. Items and item sets are pinged on the
-     * default site; a page exists only on its own site, so it is pinged there,
-     * and not at all when that site is private.
-     */
-    private function publicUrl(mixed $adapter, object $entity): ?string
-    {
-        $resource = $this->representation($adapter, $entity);
-        if ($resource instanceof SitePageRepresentation) {
-            $site = $resource->site();
-            return $site->isPublic() ? ResourceUrl::forSite($resource, $site->slug()) : null;
-        }
-        if ($resource === null) {
-            return null;
-        }
-        return ResourceUrl::forSite(
-            $resource,
-            $this->getServiceLocator()->get(SiteResolver::class)->defaultSlug()
-        );
-    }
-
-    /**
-     * The API representation of an entity. The api.* events carry the
-     * Doctrine entity, which has no siteUrl() — the API manager turns the
-     * response into a representation only after the post-events have run —
-     * so it is built from the adapter.
-     */
-    private function representation(mixed $adapter, object $entity): ?object
-    {
-        if ($entity instanceof AbstractResourceEntityRepresentation || $entity instanceof SitePageRepresentation) {
-            return $entity;
-        }
-        if (!is_object($adapter) || !method_exists($adapter, 'getRepresentation')) {
-            return null;
-        }
-        try {
-            return $adapter->getRepresentation($entity);
         } catch (\Throwable $e) {
             return null;
         }

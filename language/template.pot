@@ -22,7 +22,11 @@ msgid "A 8–128 character hex key you choose. The module serves it at /{key}.tx
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "A verification tag does not confirm Google account access or enable the GitHub Search Console monitor."
+msgid "A failed URL was refused, or is out of retries. Once the cause is fixed — usually the key — send them again."
+msgstr ""
+
+#: view/iwac-seo/admin/seo/pages.phtml
+msgid "About the citation fields"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -37,8 +41,8 @@ msgstr ""
 msgid "Adds schema.org structured data (Person, Place, Organization, NewsArticle, VideoObject, scholarly types …) to resource pages, so search engines can tell what each record is. Recommended."
 msgstr ""
 
-#: src/Controller/Admin/SeoController.php
-msgid "Another editor changed these settings. Reload the page before saving."
+#: src/Service/CitationDiagnostics.php
+msgid "Archival document"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
@@ -47,6 +51,22 @@ msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Bing Webmaster verification"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Blog post"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Book"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Book chapter"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Book review"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
@@ -69,10 +89,6 @@ msgstr ""
 msgid "Citation date"
 msgstr ""
 
-#: src/Controller/Admin/SeoController.php
-msgid "Citation date not saved, because it is not YYYY, YYYY-MM or YYYY-MM-DD: %s"
-msgstr ""
-
 #: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "Citation preview"
 msgstr ""
@@ -86,11 +102,19 @@ msgid "Citation title"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "Configure defaults & verification"
+msgid "Cited as:"
+msgstr ""
+
+#: src/Controller/Admin/SeoController.php
+msgid "Clear the sitemap cache"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Conference paper"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "Covering %1$s public items, %2$s item sets and %3$s pages."
+msgid "Configure"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/pages.phtml
@@ -103,6 +127,10 @@ msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Default social share image"
+msgstr ""
+
+#: src/Form/ConfigForm.php
+msgid "Defaults for pages with nothing of their own"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -125,8 +153,12 @@ msgstr ""
 msgid "Every public static page has a translated counterpart in the hreflang page map."
 msgstr ""
 
+#: view/iwac-seo/admin/seo/pages.phtml
+msgid "Filter pages"
+msgstr ""
+
 #: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "Feature"
+msgid "Filtered browse pages kept out of the index"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -139,7 +171,7 @@ msgid "Google Search Console verification"
 msgstr ""
 
 #: src/Form/ConfigForm.php
-msgid "How long a generated sitemap is cached before it is rebuilt on the next request. Default 86400 (24h). Use the “Regenerate now” button on the SEO admin page to rebuild immediately."
+msgid "How long a generated sitemap is cached before it is rebuilt on the next request. Default 86400 (24h). “Clear the sitemap cache” on the SEO page rebuilds it sooner."
 msgstr ""
 
 #: src/Site/ResourcePageBlockLayout/Citation.php
@@ -167,6 +199,10 @@ msgid "Index, follow"
 msgstr ""
 
 #: src/Form/ConfigForm.php
+msgid "IndexNow"
+msgstr ""
+
+#: src/Form/ConfigForm.php
 msgid "IndexNow key"
 msgstr ""
 
@@ -175,15 +211,16 @@ msgid "IndexNow ping"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "IndexNow queue: %1$d pending; %2$d failed (refused, or out of retries)."
+msgid "IndexNow queue"
 msgstr ""
 
+#: src/Form/ConfigForm.php
 #: view/iwac-seo/admin/seo/pages.phtml
 msgid "Indexing"
 msgstr ""
 
-#: src/Controller/Admin/SeoController.php
-msgid "Invalid form submission."
+#: src/Service/CitationDiagnostics.php
+msgid "Item"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
@@ -194,12 +231,24 @@ msgstr ""
 msgid "Item and item-set pages are addressed by their IWAC identifier."
 msgstr ""
 
-#: src/Controller/Admin/SeoController.php
-msgid "Item not found."
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Item sets"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Journal article"
 msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Keeps search, filter and sort variants out of the index. Clean pagination remains indexable and tracking parameters are removed from canonical URLs."
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Language alternates (hreflang)"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Magazine article"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/pages.phtml
@@ -210,12 +259,24 @@ msgstr ""
 msgid "Meta title"
 msgstr ""
 
+#: src/Form/ConfigForm.php
+msgid "Metadata on record pages"
+msgstr ""
+
 #: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "Missing catalogue fields:"
 msgstr ""
 
+#: src/Service/CitationDiagnostics.php
+msgid "Newspaper article"
+msgstr ""
+
 #: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "No IWAC identifier is carried by more than one record."
+msgstr ""
+
+#: src/Controller/Admin/SeoController.php
+msgid "No item has the ID %d, or you are not allowed to view it."
 msgstr ""
 
 #: src/Controller/Admin/SeoController.php
@@ -232,6 +293,14 @@ msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Noindex filtered browse pages"
+msgstr ""
+
+#: src/Controller/Admin/SeoController.php
+msgid "Nothing was saved yet. A citation date must be YYYY, YYYY-MM or YYYY-MM-DD: correct it on %s."
+msgstr ""
+
+#: src/Controller/Admin/SeoController.php
+msgid "Nothing was saved yet: another editor saved these settings while you were working. Your changes are still below, and saving again replaces theirs. The two differ on: %s."
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -251,6 +320,22 @@ msgid "On"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "On the English site"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "On the French site"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "On, but nothing is sent: no key is set"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "On, but nothing is sent: the key is not 8–128 hexadecimal characters"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "Only the record with the lowest ID is reached at the identifier URL; the others keep their numeric URL. Give each of them its own identifier."
 msgstr ""
 
@@ -263,11 +348,11 @@ msgid "Optional. The site account, e.g. @ZMO_Berlin — emitted as twitter:site.
 msgstr ""
 
 #: view/iwac-seo/admin/seo/pages.phtml
-msgid "Override the title, description, share image and indexing for individual static pages. Leave a field blank to fall back to the page’s own content and the site-wide defaults set in Configure. Resource (item) pages derive their SEO automatically and are not listed here."
+msgid "Override the title, description, share image and indexing of individual static pages. A field left blank shows in grey what is used instead: the page’s own title and opening text, or the defaults set in Configure. Record pages derive their SEO automatically and are not listed here."
 msgstr ""
 
-#: view/iwac-seo/admin/seo/pages.phtml
-msgid "Page"
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Pages of the default site"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
@@ -278,6 +363,14 @@ msgstr ""
 msgid "Paste the HTML-tag snippet Google gives you (the whole <meta name=\"google-site-verification\" …> tag) or just the token. It is injected into the <head> of every public page so Google can verify ownership. Then add the site at search.google.com/search-console and submit /sitemap.xml."
 msgstr ""
 
+#: src/Service/CitationDiagnostics.php
+msgid "Periodical issue"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Photograph"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Ping IndexNow when content changes"
 msgstr ""
@@ -286,8 +379,20 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
+#: view/iwac-seo/admin/seo/pages.phtml
+msgid "Private"
+msgstr ""
+
 #: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "Public records without an IWAC identifier: %1$s items, %2$s item sets. Their URLs stay numeric until one is assigned."
+msgid "Public items"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "Public records without an IWAC identifier — items: %1$s, item sets: %2$s. Their URLs stay numeric until one is assigned."
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Report"
 msgstr ""
 
 #: config/module.config.php
@@ -302,6 +407,14 @@ msgstr ""
 
 #: view/iwac-seo/admin/seo/pages.phtml
 msgid "Save"
+msgstr ""
+
+#: src/Form/ConfigForm.php
+msgid "Search-engine verification"
+msgstr ""
+
+#: src/Controller/Admin/SeoController.php
+msgid "Send the failed URLs again"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -328,6 +441,7 @@ msgstr ""
 msgid "Site-wide “discourage indexing” is ON. Crawlers can fetch pages to read noindex. Turn it off in Configure for production."
 msgstr ""
 
+#: src/Form/ConfigForm.php
 #: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "Sitemap"
 msgstr ""
@@ -340,16 +454,15 @@ msgstr ""
 msgid "Sitemap cache lifetime (seconds)"
 msgstr ""
 
+#: src/Service/CitationDiagnostics.php
+msgid "Sound recording"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Staging switch. Every page gets noindex, nofollow; crawlers can fetch that directive. Use authentication for private staging. Turn OFF in production."
 msgstr ""
 
-#: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "State"
-msgstr ""
-
 #: config/module.config.php
-#: view/iwac-seo/admin/seo/dashboard.phtml
 msgid "Static pages"
 msgstr ""
 
@@ -377,6 +490,10 @@ msgstr ""
 msgid "The citation fields are read by the “How to cite this page” block: add that block to a page to make it citable. Authors go one per line, as “First Last” or “Last, First”; put an institution in braces, {Like This}. The date is YYYY, YYYY-MM or YYYY-MM-DD. Blank fields fall back to the configured author, the page title and the day the page was created."
 msgstr ""
 
+#: src/Controller/Admin/SeoController.php
+msgid "The failed URLs are queued again: the next IndexNow run sends them."
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "The og:image / Twitter card image used when a page (or an item with no media) is shared. A landscape image around 1200×630 works best."
 msgstr ""
@@ -397,6 +514,22 @@ msgstr ""
 msgid "These public pages have no entry in the hreflang page map (iwac_seo.hreflang.page_pairs), so they are published without cross-language alternate links. Add a pair when a translation exists."
 msgstr ""
 
+#: src/Service/CitationDiagnostics.php
+msgid "Thesis"
+msgstr ""
+
+#: src/Controller/Admin/SeoController.php
+msgid "This page had been open for too long, so nothing was done. Try again."
+msgstr ""
+
+#: src/Controller/Admin/SeoController.php
+msgid "This page had been open for too long, so nothing was saved. Your changes are still below: save them again."
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "This record has no citation: only works are cited, not persons, places, organisations, events or subjects."
+msgstr ""
+
 #: view/iwac-seo/admin/seo/pages.phtml
 msgid "This site has no pages yet."
 msgstr ""
@@ -405,8 +538,28 @@ msgstr ""
 msgid "Twitter / X @handle"
 msgstr ""
 
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "URLs failed"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "URLs waiting"
+msgstr ""
+
 #: src/Form/ConfigForm.php
-msgid "Used on pages that have no description of their own (the home page, browse and search pages). Resource pages derive their own description from the item metadata. Aim for 150–160 characters."
+msgid "Used on pages with nothing better: the home page, browse and search pages, and static pages with neither a description nor text of their own. Record pages take theirs from the metadata. Aim for 150–160 characters."
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Video recording"
+msgstr ""
+
+#: src/Service/CitationDiagnostics.php
+msgid "Web page"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/pages.phtml
+msgid "Without a description of their own"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
@@ -429,6 +582,10 @@ msgstr ""
 msgid "container"
 msgstr ""
 
+#: view/iwac-seo/admin/seo/pages.phtml
+msgid "cut at 160"
+msgstr ""
+
 #: src/Service/CitationDiagnostics.php
 msgid "date"
 msgstr ""
@@ -443,14 +600,6 @@ msgstr ""
 
 #: src/Service/CitationDiagnostics.php
 msgid "institution"
-msgstr ""
-
-#: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "key is not 8–128 hex characters, so /{key}.txt cannot be served and verification will fail"
-msgstr ""
-
-#: view/iwac-seo/admin/seo/dashboard.phtml
-msgid "no key set"
 msgstr ""
 
 #: view/iwac-seo/admin/seo/dashboard.phtml
@@ -479,5 +628,13 @@ msgstr ""
 
 #: src/Service/CitationDiagnostics.php
 msgid "title"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/dashboard.phtml
+msgid "unAPI (Zotero RDF)"
+msgstr ""
+
+#: view/iwac-seo/admin/seo/pages.phtml
+msgid "{shown} of {total} pages"
 msgstr ""
 

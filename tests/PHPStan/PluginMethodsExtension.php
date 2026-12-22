@@ -30,7 +30,7 @@ final class PluginMethodsExtension implements MethodsClassReflectionExtension
     private const PLUGINS = [
         \Laminas\View\Renderer\PhpRenderer::class => [
             'translate' => \Laminas\I18n\View\Helper\Translate::class,
-            'formCollection' => \Laminas\Form\View\Helper\FormCollection::class,
+            'formCollectionElementGroups' => \Omeka\Form\View\Helper\FormCollectionElementGroups::class,
             'currentSite' => \Omeka\View\Helper\CurrentSite::class,
             'api' => \Omeka\View\Helper\Api::class,
             'lang' => \Omeka\View\Helper\Lang::class,

@@ -14,16 +14,16 @@ use Laminas\Http\Response;
 use Laminas\Mvc\Controller\PluginManager;
 use Laminas\Mvc\ModuleRouteListener;
 use Laminas\Mvc\MvcEvent;
+use Laminas\Router\Http\HttpRouteInterface;
 use Laminas\Router\Http\RouteMatch;
 use Laminas\Router\Http\TreeRouteStack;
-use Laminas\Router\Http\RouteInterface as HttpRouteInterface;
 use Laminas\ServiceManager\ServiceManager;
 use Laminas\Stdlib\ArrayUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The public URL routes, merged over Omeka 4.2.1's own route config exactly
+ * The public URL routes, merged over Omeka's own route config exactly
  * as Laminas's ConfigListener merges a module's config, and matched and
  * assembled by the real Laminas router.
  *

@@ -22,6 +22,12 @@ msgstr "150 à 160 caractères"
 msgid "A 8–128 character hex key you choose. The module serves it at /{key}.txt so IndexNow can verify ownership. Generate one with: openssl rand -hex 16."
 msgstr "Une clé hexadécimale de 8 à 128 caractères, de votre choix. Le module la publie à l’adresse /{clé}.txt afin qu’IndexNow puisse vérifier que vous êtes propriétaire du site. Pour en générer une : openssl rand -hex 16."
 
+msgid "A failed URL was refused, or is out of retries. Once the cause is fixed — usually the key — send them again."
+msgstr "Une URL en échec a été refusée ou a épuisé ses tentatives. Une fois la cause corrigée — la clé, le plus souvent —, renvoyez-les."
+
+msgid "About the citation fields"
+msgstr "À propos des champs de citation"
+
 msgid "Adds Highwire Press (citation_*) and Dublin Core (DC.*) <meta> tags to resource pages so the Zotero Connector, Google Scholar and reference managers capture each item as a proper reference. Recommended."
 msgstr "Ajoute aux pages de ressources des balises <meta> Highwire Press (citation_*) et Dublin Core (DC.*), afin que le connecteur Zotero, Google Scholar et les logiciels de gestion bibliographique enregistrent chaque contenu comme une référence correctement typée. Recommandé."
 
@@ -31,23 +37,62 @@ msgstr "Ajoute un point d’accès /unapi et des balises de découverte aux arti
 msgid "Adds schema.org structured data (Person, Place, Organization, NewsArticle, VideoObject, scholarly types …) to resource pages, so search engines can tell what each record is. Recommended."
 msgstr "Ajoute des données structurées schema.org (Person, Place, Organization, NewsArticle, VideoObject, types savants…) aux pages de ressources, afin que les moteurs de recherche identifient la nature de chaque notice. Recommandé."
 
+msgid "Archival document"
+msgstr "Document d’archives"
+
 msgid "Bilingual (hreflang) coverage"
 msgstr "Couverture bilingue (hreflang)"
 
 msgid "Bing Webmaster verification"
 msgstr "Vérification Bing Webmaster"
 
+msgid "Blog post"
+msgstr "Billet de blog"
+
+msgid "Book"
+msgstr "Livre"
+
+msgid "Book chapter"
+msgstr "Chapitre de livre"
+
+msgid "Book review"
+msgstr "Compte rendu"
+
 msgid "Broken alternate links"
 msgstr "Liens alternatifs rompus"
+
+msgid "Citable"
+msgstr "Citable"
+
+msgid "Citation"
+msgstr "Citation"
+
+msgid "Citation authors"
+msgstr "Auteurs de la citation"
+
+msgid "Citation date"
+msgstr "Date de la citation"
+
+msgid "Citation preview"
+msgstr "Aperçu des références"
 
 msgid "Citation tags (Zotero / Scholar)"
 msgstr "Balises de citation (Zotero / Scholar)"
 
-msgid "Configure defaults & verification"
-msgstr "Configurer les valeurs par défaut et la vérification"
+msgid "Citation title"
+msgstr "Titre de la citation"
 
-msgid "Covering %1$s public items, %2$s item sets and %3$s pages."
-msgstr "Couvre %1$s contenus publics, %2$s collections et %3$s pages."
+msgid "Cited as:"
+msgstr "Cité comme :"
+
+msgid "Clear the sitemap cache"
+msgstr "Vider le cache du plan de site"
+
+msgid "Conference paper"
+msgstr "Communication"
+
+msgid "Configure"
+msgstr "Configurer"
 
 msgid "Default (indexable)"
 msgstr "Par défaut (indexable)"
@@ -57,6 +102,9 @@ msgstr "Méta-description par défaut"
 
 msgid "Default social share image"
 msgstr "Image de partage par défaut"
+
+msgid "Defaults for pages with nothing of their own"
+msgstr "Valeurs par défaut des pages sans contenu propre"
 
 msgid "Discourage search engines from indexing the whole site"
 msgstr "Demander aux moteurs de recherche de ne pas indexer l’ensemble du site"
@@ -73,8 +121,11 @@ msgstr "Générer le JSON-LD schema.org"
 msgid "Every public static page has a translated counterpart in the hreflang page map."
 msgstr "Chaque page statique publique possède un équivalent traduit dans la table de correspondance hreflang."
 
-msgid "Feature"
-msgstr "Fonctionnalité"
+msgid "Filter pages"
+msgstr "Filtrer les pages"
+
+msgid "Filtered browse pages kept out of the index"
+msgstr "Pages de parcours filtrées exclues de l’index"
 
 msgid "Generates a sitemap index plus per-type child sitemaps for all public resources, and a robots.txt that points at it."
 msgstr "Génère un index de sitemap ainsi qu’un sitemap par type pour toutes les ressources publiques, et un robots.txt qui y renvoie."
@@ -82,14 +133,29 @@ msgstr "Génère un index de sitemap ainsi qu’un sitemap par type pour toutes 
 msgid "Google Search Console verification"
 msgstr "Vérification Google Search Console"
 
-msgid "How long a generated sitemap is cached before it is rebuilt on the next request. Default 86400 (24h). Use the “Regenerate now” button on the SEO admin page to rebuild immediately."
-msgstr "Durée de mise en cache d’un sitemap avant sa reconstruction à la requête suivante. Valeur par défaut : 86400 (24 h). Utilisez le bouton « Régénérer maintenant » de la page d’administration SEO pour le reconstruire immédiatement."
+msgid "How long a generated sitemap is cached before it is rebuilt on the next request. Default 86400 (24h). “Clear the sitemap cache” on the SEO page rebuilds it sooner."
+msgstr "Durée pendant laquelle un plan de site généré est gardé en cache avant d’être reconstruit à la requête suivante. Par défaut 86400 (24 h). « Vider le cache du plan de site », sur la page SEO, le reconstruit plus tôt."
 
 msgid "How to cite"
 msgstr "Comment citer"
 
+msgid "How to cite this page"
+msgstr "Comment citer cette page"
+
+msgid "IWAC identifiers"
+msgstr "Identifiants IWAC"
+
+msgid "Identifier URLs are off: item and item-set pages keep their numeric URLs."
+msgstr "Les URL par identifiant sont désactivées : les pages des contenus et des collections gardent leurs URL numériques."
+
+msgid "Identifiers carried by more than one record"
+msgstr "Identifiants portés par plus d’une notice"
+
 msgid "Index, follow"
 msgstr "Indexer, suivre"
+
+msgid "IndexNow"
+msgstr "IndexNow"
 
 msgid "IndexNow key"
 msgstr "Clé IndexNow"
@@ -97,11 +163,35 @@ msgstr "Clé IndexNow"
 msgid "IndexNow ping"
 msgstr "Notification IndexNow"
 
+msgid "IndexNow queue"
+msgstr "File d’attente IndexNow"
+
 msgid "Indexing"
 msgstr "Indexation"
 
-msgid "Invalid form submission."
-msgstr "Envoi du formulaire invalide."
+msgid "Item"
+msgstr "Contenu"
+
+msgid "Item ID"
+msgstr "Identifiant du contenu"
+
+msgid "Item and item-set pages are addressed by their IWAC identifier."
+msgstr "Les pages des contenus et des collections sont adressées par leur identifiant IWAC."
+
+msgid "Item sets"
+msgstr "Collections"
+
+msgid "Journal article"
+msgstr "Article de revue"
+
+msgid "Keeps search, filter and sort variants out of the index. Clean pagination remains indexable and tracking parameters are removed from canonical URLs."
+msgstr "Exclut de l’index les variantes de recherche, de filtre et de tri. La pagination reste indexable et les paramètres de suivi sont retirés des URL canoniques."
+
+msgid "Language alternates (hreflang)"
+msgstr "Versions linguistiques (hreflang)"
+
+msgid "Magazine article"
+msgstr "Article de magazine"
 
 msgid "Meta description"
 msgstr "Méta-description"
@@ -109,11 +199,38 @@ msgstr "Méta-description"
 msgid "Meta title"
 msgstr "Titre méta"
 
+msgid "Metadata on record pages"
+msgstr "Métadonnées des pages de notice"
+
+msgid "Missing catalogue fields:"
+msgstr "Champs manquants dans le catalogue :"
+
+msgid "Newspaper article"
+msgstr "Article de presse"
+
+msgid "No IWAC identifier is carried by more than one record."
+msgstr "Aucun identifiant IWAC n’est porté par plus d’une notice."
+
+msgid "No item has the ID %d, or you are not allowed to view it."
+msgstr "Aucun contenu n’a l’ID %d, ou vous n’êtes pas autorisé à le voir."
+
 msgid "No site found."
 msgstr "Aucun site trouvé."
 
+msgid "No “How to cite” block"
+msgstr "Pas de bloc « Comment citer »"
+
 msgid "Noindex"
 msgstr "Ne pas indexer"
+
+msgid "Noindex filtered browse pages"
+msgstr "Ne pas indexer les pages de navigation filtrées"
+
+msgid "Nothing was saved yet. A citation date must be YYYY, YYYY-MM or YYYY-MM-DD: correct it on %s."
+msgstr "Rien n’a encore été enregistré. Une date de citation doit être au format AAAA, AAAA-MM ou AAAA-MM-JJ : corrigez-la pour %s."
+
+msgid "Nothing was saved yet: another editor saved these settings while you were working. Your changes are still below, and saving again replaces theirs. The two differ on: %s."
+msgstr "Rien n’a encore été enregistré : quelqu’un d’autre a enregistré ces réglages pendant votre travail. Vos modifications sont toujours ci-dessous ; un nouvel enregistrement remplacera les siennes. Différences sur : %s."
 
 msgid "Notifies Bing/Yandex (and other IndexNow engines) when a public item, item set or page is added or edited, so it is crawled sooner. Changes are queued and sent in throttled batches, bulk imports included; schedule scripts/drain-indexnow.php (see OPERATIONS.md). Google is not pinged (its ping endpoint was retired — Google uses robots.txt + Search Console instead)."
 msgstr "Avertit Bing et Yandex (ainsi que les autres moteurs compatibles IndexNow) lorsqu’un contenu, une collection ou une page publique est ajouté ou modifié, afin d’accélérer son exploration. Les modifications sont mises en file d’attente et envoyées par lots à fréquence limitée, imports en masse compris ; planifiez scripts/drain-indexnow.php (voir OPERATIONS.md). Google n’est pas notifié (son point d’accès a été supprimé : Google s’appuie sur robots.txt et la Search Console)."
@@ -127,17 +244,32 @@ msgstr "Omeka intègre encore son propre JSON-LD aux pages de notice et de liste
 msgid "On"
 msgstr "Activé"
 
+msgid "On the English site"
+msgstr "Sur le site anglais"
+
+msgid "On the French site"
+msgstr "Sur le site français"
+
+msgid "On, but nothing is sent: no key is set"
+msgstr "Activé, mais rien n’est envoyé : aucune clé n’est définie"
+
+msgid "On, but nothing is sent: the key is not 8–128 hexadecimal characters"
+msgstr "Activé, mais rien n’est envoyé : la clé ne compte pas de 8 à 128 caractères hexadécimaux"
+
+msgid "Only the record with the lowest ID is reached at the identifier URL; the others keep their numeric URL. Give each of them its own identifier."
+msgstr "Seule la notice à l’ID le plus bas est atteinte à l’URL de l’identifiant ; les autres gardent leur URL numérique. Attribuez à chacune son propre identifiant."
+
 msgid "Optional. Paste the <meta name=\"msvalidate.01\" …> tag or its token from Bing Webmaster Tools."
 msgstr "Facultatif. Collez la balise <meta name=\"msvalidate.01\" …> fournie par Bing Webmaster Tools, ou uniquement son jeton."
 
 msgid "Optional. The site account, e.g. @ZMO_Berlin — emitted as twitter:site."
 msgstr "Facultatif. Le compte du site, par exemple @ZMO_Berlin — publié dans twitter:site."
 
-msgid "Override the title, description, share image and indexing for individual static pages. Leave a field blank to fall back to the page’s own content and the site-wide defaults set in Configure. Resource (item) pages derive their SEO automatically and are not listed here."
-msgstr "Personnalisez le titre, la description, l’image de partage et l’indexation de chaque page statique. Laissez un champ vide pour utiliser le contenu de la page et les valeurs par défaut définies dans Configurer. Les pages de ressources (contenus) déterminent leur référencement automatiquement et ne figurent pas ici."
+msgid "Override the title, description, share image and indexing of individual static pages. A field left blank shows in grey what is used instead: the page’s own title and opening text, or the defaults set in Configure. Record pages derive their SEO automatically and are not listed here."
+msgstr "Remplacez le titre, la description, l’image de partage et l’indexation de chaque page statique. Un champ laissé vide montre en gris ce qui est utilisé à la place : le titre et le début du texte de la page, ou les valeurs par défaut de la configuration. Le référencement des pages de notice est automatique ; elles ne figurent pas ici."
 
-msgid "Page"
-msgstr "Page"
+msgid "Pages of the default site"
+msgstr "Pages du site par défaut"
 
 msgid "Pages with no pair"
 msgstr "Pages sans équivalent"
@@ -145,14 +277,44 @@ msgstr "Pages sans équivalent"
 msgid "Paste the HTML-tag snippet Google gives you (the whole <meta name=\"google-site-verification\" …> tag) or just the token. It is injected into the <head> of every public page so Google can verify ownership. Then add the site at search.google.com/search-console and submit /sitemap.xml."
 msgstr "Collez l’extrait HTML fourni par Google (la balise <meta name=\"google-site-verification\" …> complète) ou uniquement le jeton. Il est inséré dans le <head> de chaque page publique afin que Google puisse vérifier que vous êtes propriétaire du site. Ajoutez ensuite le site sur search.google.com/search-console et soumettez /sitemap.xml."
 
+msgid "Periodical issue"
+msgstr "Numéro de périodique"
+
+msgid "Photograph"
+msgstr "Photographie"
+
 msgid "Ping IndexNow when content changes"
 msgstr "Notifier IndexNow lors d’une modification de contenu"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+msgid "Private"
+msgstr "Privé"
+
+msgid "Public items"
+msgstr "Contenus publics"
+
+msgid "Public records without an IWAC identifier — items: %1$s, item sets: %2$s. Their URLs stay numeric until one is assigned."
+msgstr "Notices publiques sans identifiant IWAC — contenus : %1$s, collections : %2$s. Leurs URL restent numériques tant qu’aucun identifiant n’est attribué."
+
+msgid "Report"
+msgstr "Rapport"
 
 msgid "SEO"
 msgstr "Référencement"
 
+msgid "SEO → Static pages"
+msgstr "SEO → Pages statiques"
+
 msgid "Save"
 msgstr "Enregistrer"
+
+msgid "Search-engine verification"
+msgstr "Vérification auprès des moteurs de recherche"
+
+msgid "Send the failed URLs again"
+msgstr "Renvoyer les URL en échec"
 
 msgid "Serve /sitemap.xml and /robots.txt"
 msgstr "Publier /sitemap.xml et /robots.txt"
@@ -163,8 +325,14 @@ msgstr "Publier unAPI (Zotero RDF) pour les sources primaires"
 msgid "Share image"
 msgstr "Image de partage"
 
+msgid "Shows this page’s citation in Chicago, APA and MLA, with BibTeX, RIS and CSL-JSON downloads. The author, title and date default to the configured author, the page title and the day the page was created; change them in:"
+msgstr "Affiche la référence de cette page selon les styles Chicago, APA et MLA, avec des téléchargements BibTeX, RIS et CSL-JSON. L’auteur, le titre et la date sont par défaut l’auteur configuré, le titre de la page et le jour de sa création ; vous pouvez les modifier dans :"
+
 msgid "Site"
 msgstr "Site"
+
+msgid "Site-wide “discourage indexing” is ON. Crawlers can fetch pages to read noindex. Turn it off in Configure for production."
+msgstr "L’option « décourager l’indexation » est activée pour tout le site. Les robots peuvent lire la directive noindex. Désactivez-la dans Configurer pour la production."
 
 msgid "Sitemap"
 msgstr "Sitemap"
@@ -175,8 +343,11 @@ msgstr "Cache du sitemap vidé : il sera reconstruit à la prochaine requête."
 msgid "Sitemap cache lifetime (seconds)"
 msgstr "Durée de vie du cache du sitemap (secondes)"
 
-msgid "State"
-msgstr "État"
+msgid "Sound recording"
+msgstr "Enregistrement sonore"
+
+msgid "Staging switch. Every page gets noindex, nofollow; crawlers can fetch that directive. Use authentication for private staging. Turn OFF in production."
+msgstr "Option de préproduction. Chaque page porte noindex, nofollow, que les robots peuvent lire. Utilisez une authentification pour une préproduction privée. Désactivez en production."
 
 msgid "Static pages"
 msgstr "Pages statiques"
@@ -196,8 +367,17 @@ msgstr "Changer"
 msgid "The IndexNow key must be 8–128 hexadecimal characters (0-9, a-f). Generate one with: openssl rand -hex 16."
 msgstr "La clé IndexNow doit comporter de 8 à 128 caractères hexadécimaux (0-9, a-f). Pour en générer une : openssl rand -hex 16."
 
+msgid "The citation fields are read by the “How to cite this page” block: add that block to a page to make it citable. Authors go one per line, as “First Last” or “Last, First”; put an institution in braces, {Like This}. The date is YYYY, YYYY-MM or YYYY-MM-DD. Blank fields fall back to the configured author, the page title and the day the page was created."
+msgstr "Les champs de citation sont lus par le bloc « Comment citer cette page » : ajoutez ce bloc à une page pour la rendre citable. Indiquez un auteur par ligne, sous la forme « Prénom Nom » ou « Nom, Prénom » ; placez une institution entre accolades, {Comme ceci}. La date s’écrit AAAA, AAAA-MM ou AAAA-MM-JJ. Les champs laissés vides reprennent l’auteur configuré, le titre de la page et le jour de sa création."
+
+msgid "The failed URLs are queued again: the next IndexNow run sends them."
+msgstr "Les URL en échec sont de nouveau en file d’attente : le prochain passage IndexNow les enverra."
+
 msgid "The og:image / Twitter card image used when a page (or an item with no media) is shared. A landscape image around 1200×630 works best."
 msgstr "L’image og:image / Twitter Card utilisée lorsqu’une page (ou un contenu sans média) est partagée. Une image au format paysage d’environ 1200 × 630 pixels convient le mieux."
+
+msgid "The public origin (IWAC_SEO_PUBLIC_ORIGIN) is not an HTTP(S) origin without a path, so it is ignored: canonical, hreflang and sitemap URLs follow the incoming request. Fix the environment variable, for example https://islam.zmo.de."
+msgstr "L’origine publique (IWAC_SEO_PUBLIC_ORIGIN) n’est pas une origine HTTP(S) sans chemin : elle est donc ignorée, et les URL canoniques, hreflang et du plan du site suivent la requête reçue. Corrigez la variable d’environnement, par exemple https://islam.zmo.de."
 
 msgid "The sitemap is cached. Clear the cache to rebuild it immediately after a large content change."
 msgstr "Le sitemap est mis en cache. Videz le cache pour le reconstruire immédiatement après une modification importante du contenu."
@@ -208,23 +388,71 @@ msgstr "Ces pages publiques sont appariées à une page qui n’est pas publique
 msgid "These public pages have no entry in the hreflang page map (iwac_seo.hreflang.page_pairs), so they are published without cross-language alternate links. Add a pair when a translation exists."
 msgstr "Ces pages publiques ne figurent pas dans la table de correspondance hreflang (iwac_seo.hreflang.page_pairs) : elles sont publiées sans lien alternatif vers l’autre langue. Ajoutez une correspondance lorsqu’une traduction existe."
 
+msgid "Thesis"
+msgstr "Thèse"
+
+msgid "This page had been open for too long, so nothing was done. Try again."
+msgstr "Cette page était ouverte depuis trop longtemps : rien n’a été fait. Réessayez."
+
+msgid "This page had been open for too long, so nothing was saved. Your changes are still below: save them again."
+msgstr "Cette page était ouverte depuis trop longtemps : rien n’a été enregistré. Vos modifications sont toujours ci-dessous : enregistrez-les de nouveau."
+
+msgid "This record has no citation: only works are cited, not persons, places, organisations, events or subjects."
+msgstr "Cette notice n’a pas de citation : seules les œuvres sont citées, pas les personnes, lieux, organisations, événements ou sujets."
+
 msgid "This site has no pages yet."
 msgstr "Ce site ne comporte encore aucune page."
 
 msgid "Twitter / X @handle"
 msgstr "Identifiant Twitter / X"
 
-msgid "Used on pages that have no description of their own (the home page, browse and search pages). Resource pages derive their own description from the item metadata. Aim for 150–160 characters."
-msgstr "Utilisée sur les pages dépourvues de description propre (accueil, navigation, recherche). Les pages de ressources tirent leur description des métadonnées du contenu. Visez 150 à 160 caractères."
+msgid "URLs failed"
+msgstr "URL en échec"
+
+msgid "URLs waiting"
+msgstr "URL en attente"
+
+msgid "Used on pages with nothing better: the home page, browse and search pages, and static pages with neither a description nor text of their own. Record pages take theirs from the metadata. Aim for 150–160 characters."
+msgstr "Utilisée faute de mieux : page d’accueil, pages de parcours et de recherche, et pages statiques sans description ni texte propres. Les pages de notice tirent la leur des métadonnées. Visez 150 à 160 caractères."
+
+msgid "Video recording"
+msgstr "Enregistrement vidéo"
+
+msgid "Web page"
+msgstr "Page web"
+
+msgid "Without a description of their own"
+msgstr "Sans description propre"
 
 msgid "XML sitemap & robots.txt"
 msgstr "Sitemap XML et robots.txt"
 
-msgid "key is not 8–128 hex characters, so /{key}.txt cannot be served and verification will fail"
-msgstr "la clé ne comporte pas de 8 à 128 caractères hexadécimaux : /{clé}.txt ne peut pas être publié et la vérification échouera"
+msgid "archive"
+msgstr "fonds d’archives"
 
-msgid "no key set"
-msgstr "aucune clé définie"
+msgid "book title"
+msgstr "titre de l’ouvrage"
+
+msgid "call number"
+msgstr "cote"
+
+msgid "container"
+msgstr "publication"
+
+msgid "cut at 160"
+msgstr "coupé à 160"
+
+msgid "date"
+msgstr "date"
+
+msgid "degree / thesis type"
+msgstr "diplôme / type de thèse"
+
+msgid "event"
+msgstr "événement"
+
+msgid "institution"
+msgstr "établissement"
 
 msgid "paste your snippet in Configure"
 msgstr "collez votre extrait dans Configurer"
@@ -232,134 +460,24 @@ msgstr "collez votre extrait dans Configurer"
 msgid "points to %s, which is not a public page"
 msgstr "pointe vers %s, qui n’est pas une page publique"
 
-msgid "schema.org JSON-LD"
-msgstr "JSON-LD schema.org"
-
-msgid "Another editor changed these settings. Reload the page before saving."
-msgstr "Une autre personne a modifié ces paramètres. Rechargez la page avant d’enregistrer."
-
-msgid "Item not found."
-msgstr "Contenu introuvable."
-
-msgid "Site-wide “discourage indexing” is ON. Crawlers can fetch pages to read noindex. Turn it off in Configure for production."
-msgstr "L’option « décourager l’indexation » est activée pour tout le site. Les robots peuvent lire la directive noindex. Désactivez-la dans Configurer pour la production."
-
-msgid "A verification tag does not confirm Google account access or enable the GitHub Search Console monitor."
-msgstr "Une balise de vérification ne confirme pas l’accès au compte Google et n’active pas le suivi Search Console dans GitHub."
-
-msgid "IndexNow queue: %1$d pending; %2$d failed (refused, or out of retries)."
-msgstr "File IndexNow : %1$d en attente ; %2$d en échec (refus ou tentatives épuisées)."
-
-msgid "Citation preview"
-msgstr "Aperçu des références"
-
-msgid "Item ID"
-msgstr "Identifiant du contenu"
-
-msgid "Preview"
-msgstr "Aperçu"
-
-msgid "Missing catalogue fields:"
-msgstr "Champs manquants dans le catalogue :"
-
-msgid "Staging switch. Every page gets noindex, nofollow; crawlers can fetch that directive. Use authentication for private staging. Turn OFF in production."
-msgstr "Option de préproduction. Chaque page porte noindex, nofollow, que les robots peuvent lire. Utilisez une authentification pour une préproduction privée. Désactivez en production."
-
-msgid "Noindex filtered browse pages"
-msgstr "Ne pas indexer les pages de navigation filtrées"
-
-msgid "Keeps search, filter and sort variants out of the index. Clean pagination remains indexable and tracking parameters are removed from canonical URLs."
-msgstr "Exclut de l’index les variantes de recherche, de filtre et de tri. La pagination reste indexable et les paramètres de suivi sont retirés des URL canoniques."
-
-msgid "The public origin (IWAC_SEO_PUBLIC_ORIGIN) is not an HTTP(S) origin without a path, so it is ignored: canonical, hreflang and sitemap URLs follow the incoming request. Fix the environment variable, for example https://islam.zmo.de."
-msgstr "L’origine publique (IWAC_SEO_PUBLIC_ORIGIN) n’est pas une origine HTTP(S) sans chemin : elle est donc ignorée, et les URL canoniques, hreflang et du plan du site suivent la requête reçue. Corrigez la variable d’environnement, par exemple https://islam.zmo.de."
-
-msgid "title"
-msgstr "titre"
-
-msgid "date"
-msgstr "date"
-
-msgid "container"
-msgstr "publication"
-
-msgid "book title"
-msgstr "titre de l’ouvrage"
-
 msgid "publisher"
 msgstr "éditeur"
-
-msgid "degree / thesis type"
-msgstr "diplôme / type de thèse"
-
-msgid "institution"
-msgstr "établissement"
-
-msgid "event"
-msgstr "événement"
 
 msgid "publisher / institution"
 msgstr "éditeur / établissement"
 
-msgid "archive"
-msgstr "fonds d’archives"
-
-msgid "call number"
-msgstr "cote"
-
 msgid "reviewed title"
 msgstr "titre de l’ouvrage recensé"
 
-msgid "How to cite this page"
-msgstr "Comment citer cette page"
+msgid "schema.org JSON-LD"
+msgstr "JSON-LD schema.org"
 
-msgid "Shows this page’s citation in Chicago, APA and MLA, with BibTeX, RIS and CSL-JSON downloads. The author, title and date default to the configured author, the page title and the day the page was created; change them in:"
-msgstr "Affiche la référence de cette page selon les styles Chicago, APA et MLA, avec des téléchargements BibTeX, RIS et CSL-JSON. L’auteur, le titre et la date sont par défaut l’auteur configuré, le titre de la page et le jour de sa création ; vous pouvez les modifier dans :"
+msgid "title"
+msgstr "titre"
 
-msgid "SEO → Static pages"
-msgstr "SEO → Pages statiques"
+msgid "unAPI (Zotero RDF)"
+msgstr "unAPI (Zotero RDF)"
 
-msgid "The citation fields are read by the “How to cite this page” block: add that block to a page to make it citable. Authors go one per line, as “First Last” or “Last, First”; put an institution in braces, {Like This}. The date is YYYY, YYYY-MM or YYYY-MM-DD. Blank fields fall back to the configured author, the page title and the day the page was created."
-msgstr "Les champs de citation sont lus par le bloc « Comment citer cette page » : ajoutez ce bloc à une page pour la rendre citable. Indiquez un auteur par ligne, sous la forme « Prénom Nom » ou « Nom, Prénom » ; placez une institution entre accolades, {Comme ceci}. La date s’écrit AAAA, AAAA-MM ou AAAA-MM-JJ. Les champs laissés vides reprennent l’auteur configuré, le titre de la page et le jour de sa création."
+msgid "{shown} of {total} pages"
+msgstr "{shown} pages sur {total}"
 
-msgid "Citation"
-msgstr "Citation"
-
-msgid "Citable"
-msgstr "Citable"
-
-msgid "No “How to cite” block"
-msgstr "Pas de bloc « Comment citer »"
-
-msgid "Citation authors"
-msgstr "Auteurs de la citation"
-
-msgid "Citation title"
-msgstr "Titre de la citation"
-
-msgid "Citation date"
-msgstr "Date de la citation"
-
-msgid "Citation date not saved, because it is not YYYY, YYYY-MM or YYYY-MM-DD: %s"
-msgstr "Date de citation non enregistrée, car elle n’est pas au format AAAA, AAAA-MM ou AAAA-MM-JJ : %s"
-
-msgid "IWAC identifiers"
-msgstr "Identifiants IWAC"
-
-msgid "Item and item-set pages are addressed by their IWAC identifier."
-msgstr "Les pages des contenus et des collections sont adressées par leur identifiant IWAC."
-
-msgid "Identifier URLs are off: item and item-set pages keep their numeric URLs."
-msgstr "Les URL par identifiant sont désactivées : les pages des contenus et des collections gardent leurs URL numériques."
-
-msgid "Public records without an IWAC identifier: %1$s items, %2$s item sets. Their URLs stay numeric until one is assigned."
-msgstr "Notices publiques sans identifiant IWAC : %1$s contenus, %2$s collections. Leurs URL restent numériques jusqu’à ce qu’un identifiant leur soit attribué."
-
-msgid "No IWAC identifier is carried by more than one record."
-msgstr "Aucun identifiant IWAC n’est porté par plus d’une notice."
-
-msgid "Identifiers carried by more than one record"
-msgstr "Identifiants portés par plus d’une notice"
-
-msgid "Only the record with the lowest ID is reached at the identifier URL; the others keep their numeric URL. Give each of them its own identifier."
-msgstr "Seule la notice à l’ID le plus bas est atteinte à l’URL de l’identifiant ; les autres gardent leur URL numérique. Attribuez à chacune son propre identifiant."

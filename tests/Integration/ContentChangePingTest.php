@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace IwacSeo\Test\Integration;
 
+use IwacSeo\Service\ContentChanges;
+use IwacSeo\Service\IdentifierLookup;
 use IwacSeo\Service\PingQueue;
 use IwacSeo\Service\SettingsGate;
 use IwacSeo\Service\SitemapGenerator;
@@ -69,11 +71,14 @@ final class ContentChangePingTest extends TestCase
         $logger->addWriter(new Noop());
 
         $services = new ServiceManager();
-        $services->setService(SettingsGate::class, $gate);
-        $services->setService(PingQueue::class, new PingQueue($gate, $this->createStub(Dispatcher::class), $this->outbox));
-        $services->setService(SitemapGenerator::class, $this->createStub(SitemapGenerator::class));
-        $services->setService(SiteResolver::class, $siteResolver);
-        $services->setService('Omeka\Logger', $logger);
+        $services->setService(ContentChanges::class, new ContentChanges(
+            $gate,
+            $this->createStub(SitemapGenerator::class),
+            new PingQueue($gate, $this->createStub(Dispatcher::class), $this->outbox),
+            $siteResolver,
+            $this->createStub(IdentifierLookup::class),
+            $logger,
+        ));
 
         $module = new \IwacSeo\Module();
         $module->setServiceLocator($services);
@@ -162,6 +167,37 @@ final class ContentChangePingTest extends TestCase
         self::assertSame(['https://islam.zmo.de/s/westafrica/page/about'], $this->outbox->pushed);
     }
 
+    public function testAPageGivenANewSlugIsQueuedAtBothUrls(): void
+    {
+        $page = new SitePage();
+        $page->setIsPublic(true);
+        $slug = 'about';
+        $adapter = $this->pageAdapter($page, 'westafrica', true, $slug);
+        $request = $this->request(Request::UPDATE);
+
+        $this->fire(self::PAGE_ADAPTER, 'api.hydrate.pre', $adapter, $request, entity: $page);
+        $slug = 'about-us';
+        $this->fire(self::PAGE_ADAPTER, 'api.update.post', $adapter, $request, $page);
+
+        // The old address answers 404 now; engines should hear of both.
+        self::assertSame([
+            'https://islam.zmo.de/s/westafrica/page/about-us',
+            'https://islam.zmo.de/s/westafrica/page/about',
+        ], $this->outbox->pushed);
+    }
+
+    public function testAnOrdinaryUpdateQueuesItsUrlOnce(): void
+    {
+        $item = $this->item(true);
+        $adapter = $this->itemAdapter($item);
+        $request = $this->request(Request::UPDATE);
+
+        $this->fire(self::ITEM_ADAPTER, 'api.hydrate.pre', $adapter, $request, entity: $item);
+        $this->fire(self::ITEM_ADAPTER, 'api.update.post', $adapter, $request, $item);
+
+        self::assertSame(['https://islam.zmo.de/s/afrique_ouest/item/42'], $this->outbox->pushed);
+    }
+
     public function testAPageOnAPrivateSiteQueuesNothing(): void
     {
         $page = new SitePage();
@@ -247,7 +283,7 @@ final class ContentChangePingTest extends TestCase
         return $adapter;
     }
 
-    private function pageAdapter(SitePage $page, string $siteSlug, bool $sitePublic): SitePageAdapter
+    private function pageAdapter(SitePage $page, string $siteSlug, bool $sitePublic, string &$slug = 'about'): SitePageAdapter
     {
         $site = $this->createStub(SiteRepresentation::class);
         $site->method('slug')->willReturn($siteSlug);
@@ -255,8 +291,9 @@ final class ContentChangePingTest extends TestCase
         $representation = $this->createStub(SitePageRepresentation::class);
         $representation->method('site')->willReturn($site);
         $representation->method('siteUrl')->willReturnCallback(
-            static fn ($slug = null, $canonical = false): string
-                => ($canonical ? 'https://islam.zmo.de' : '') . '/s/' . $slug . '/page/about'
+            static function ($site = null, $canonical = false) use (&$slug): string {
+                return ($canonical ? 'https://islam.zmo.de' : '') . '/s/' . $site . '/page/' . $slug;
+            }
         );
         $adapter = $this->createStub(SitePageAdapter::class);
         $adapter->method('findEntity')->willReturn($page);

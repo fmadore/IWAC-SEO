@@ -169,4 +169,13 @@ final class VideoDescriptionTest extends TestCase
             VideoDescription::compose(['publisher' => 'P', 'language' => 'Arabic'], 'en')
         );
     }
+
+    public function testAnIntervalIsNotGivenAsItsFirstDate(): void
+    {
+        $out = (string) VideoDescription::compose(['publisher' => 'RTB', 'date' => '2009-05/2009-08'], 'en');
+        self::assertStringContainsString('RTB', $out);
+        self::assertStringNotContainsString('2009', $out);
+        $out = (string) VideoDescription::compose(['publisher' => 'RTB', 'date' => '2009-05-03T10:00:00Z'], 'en');
+        self::assertStringContainsString('3 May 2009', $out);
+    }
 }

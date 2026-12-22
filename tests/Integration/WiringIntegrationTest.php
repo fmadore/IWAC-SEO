@@ -46,10 +46,7 @@ final class WiringIntegrationTest extends TestCase
 
     public function testMetadataServicesResolveThroughRealServiceManager(): void
     {
-        $settings = $this->getMockBuilder(Settings::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['get'])
-            ->getMock();
+        $settings = $this->createStub(Settings::class);
         $settings->method('get')->willReturnArgument(1);
 
         $services = new ServiceManager($this->config['service_manager']);
@@ -138,6 +135,7 @@ final class WiringIntegrationTest extends TestCase
             \IwacSeo\Service\LlmsTxt::class,
             ZoteroRdf::class,
             \IwacSeo\Service\IdentifierLookup::class,
+            \IwacSeo\Service\PingRepository::class,
         ];
         foreach ($dependencies as $class) {
             $services->setService($class, $this->withoutConstructor($class));
@@ -161,40 +159,65 @@ final class WiringIntegrationTest extends TestCase
         }
     }
 
-    public function testEveryContentTypeWithASitemapInvalidatesIt(): void
+    /** @return array<string,array{string,int}> adapter, URLs queued by an update */
+    public static function sitemapContent(): array
+    {
+        return [
+            // Sitemap URLs of their own: invalidate and ping.
+            'items' => ['ItemAdapter', 1],
+            'item sets' => ['ItemSetAdapter', 1],
+            'pages' => ['SitePageAdapter', 1],
+            // Media visibility and site navigation reshape a sitemap: invalidate only.
+            'media' => ['MediaAdapter', 0],
+            'sites' => ['SiteAdapter', 0],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('sitemapContent')]
+    public function testEveryContentTypeWithASitemapInvalidatesIt(string $type, int $queued): void
     {
         require_once dirname(__DIR__, 2) . '/Module.php';
-        $events = new SharedEventManager();
-        (new \IwacSeo\Module())->attachListeners($events);
+        $settings = $this->createStub(Settings::class);
+        $settings->method('get')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => [
+            'iwac_seo_sitemap_enabled' => '1',
+            'iwac_seo_ping_enabled' => '1',
+            'iwac_seo_indexnow_key' => 'a1b2c3d4e5f60718',
+        ][$key] ?? $default);
+        $generator = $this->createMock(SitemapGenerator::class);
+        $generator->expects(self::exactly(3))->method('clearCache');
+        $sites = $this->createStub(SiteResolver::class);
+        $sites->method('defaultSlug')->willReturn('afrique_ouest');
+        $outbox = new \IwacSeo\Test\Double\InMemoryPingOutbox();
 
-        $handlers = static function (string $adapter, string $event) use ($events): array {
-            $out = [];
-            foreach ($events->getListeners(['Omeka\\Api\\Adapter\\' . $adapter], $event) as $byPriority) {
-                foreach ($byPriority as $listener) {
-                    $out[] = is_array($listener) ? $listener[1] : null;
-                }
-            }
-            return $out;
-        };
+        $services = new ServiceManager($this->config['service_manager']);
+        $services->setService('Config', $this->config);
+        $services->setService('Omeka\Settings', $settings);
+        $services->setService('Omeka\Logger', new \Laminas\Log\Logger(['writers' => [['name' => 'noop']]]));
+        $services->setService(SitemapGenerator::class, $generator);
+        $services->setService(SiteResolver::class, $sites);
+        $services->setService(\IwacSeo\Service\IdentifierLookup::class, $this->createStub(\IwacSeo\Service\IdentifierLookup::class));
+        $services->setService(\IwacSeo\Service\PingQueue::class, new \IwacSeo\Service\PingQueue(
+            $services->get(SettingsGate::class),
+            $this->createStub(\Omeka\Job\Dispatcher::class),
+            $outbox
+        ));
+        $module = new \IwacSeo\Module();
+        $module->setServiceLocator($services);
+        $events = new SharedEventManager();
+        $module->attachListeners($events);
+
+        $record = $this->createStub(\Omeka\Api\Representation\ItemRepresentation::class);
+        $record->method('isPublic')->willReturn(true);
+        $record->method('siteUrl')->willReturn('https://islam.zmo.de/afrique_ouest/item/42');
         foreach (['api.create.post', 'api.update.post', 'api.delete.post'] as $event) {
-            // Sitemap URLs of their own: invalidate and ping.
-            foreach (['ItemAdapter', 'ItemSetAdapter', 'SitePageAdapter'] as $adapter) {
-                self::assertSame(['handleContentChange'], $handlers($adapter, $event), $adapter . ' ' . $event);
-            }
-            // Media visibility and site navigation reshape a sitemap: invalidate only.
-            foreach (['MediaAdapter', 'SiteAdapter'] as $adapter) {
-                self::assertSame(['handleSitemapChange'], $handlers($adapter, $event), $adapter . ' ' . $event);
-            }
+            (new EventManager($events, ['Omeka\\Api\\Adapter\\' . $type]))->trigger($event, null, [
+                'request' => new \Omeka\Api\Request(\Omeka\Api\Request::UPDATE, 'items'),
+                'response' => new \Omeka\Api\Response($record),
+            ]);
         }
-        // The pinged types note, before the change, what the post-event cannot read.
-        foreach (['api.hydrate.pre' => 'noteVisibility', 'api.delete.pre' => 'noteDeletion'] as $event => $handler) {
-            foreach (['ItemAdapter', 'ItemSetAdapter', 'SitePageAdapter'] as $adapter) {
-                self::assertSame([$handler], $handlers($adapter, $event), $adapter . ' ' . $event);
-            }
-            foreach (['MediaAdapter', 'SiteAdapter'] as $adapter) {
-                self::assertSame([], $handlers($adapter, $event), $adapter . ' ' . $event);
-            }
-        }
+
+        // A delete pings the URL noted before it: none here.
+        self::assertCount(2 * $queued, $outbox->pushed);
     }
 
     public function testPublicRoutesMatchTheirConfiguredControllers(): void

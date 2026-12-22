@@ -1,4 +1,4 @@
-# Analysed against the real Omeka S 4.2.1 application (OMEKA_PATH), not
+# Analysed against the real Omeka S 4.3.0 application (OMEKA_PATH), not
 # stand-ins: tests/phpstan-bootstrap.php registers Omeka's autoloader, so every
 # Omeka and Laminas type the module touches is the real one and nothing at the
 # application boundary needs ignoring.

@@ -7,6 +7,8 @@ use IwacSeo\Service\Concern\ResourceValueReader;
 use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
 use Omeka\Api\Representation\ItemRepresentation;
+use Omeka\Api\Representation\ItemSetRepresentation;
+use Omeka\Api\Representation\MediaRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Api\Representation\ValueRepresentation;
 
@@ -99,10 +101,17 @@ class StructuredData
 
     /**
      * The schema.org @type the resource is published as: its class's, with a
-     * sound recording in the audiovisual class as an AudioObject.
+     * sound recording in the audiovisual class as an AudioObject. An item set
+     * and a media are what they are, whatever class they carry.
      */
     public function typeFor(AbstractResourceEntityRepresentation $resource): string
     {
+        if ($resource instanceof ItemSetRepresentation) {
+            return 'Collection';
+        }
+        if ($resource instanceof MediaRepresentation) {
+            return 'MediaObject';
+        }
         $classId = ResourceUrl::classId($resource);
         $type = ($classId !== null ? $this->classTypes[$classId] ?? null : null) ?? $this->defaultType;
         return $type === 'VideoObject' && MetadataValue::isAudio($resource) ? 'AudioObject' : $type;
@@ -118,24 +127,47 @@ class StructuredData
         if (!$canonical) {
             return null;
         }
+        $trail = [['name' => $site->title(), 'item' => $this->homeUrl($view, $site)]];
+        // An item's trail passes through its item set, whose page lists it.
+        $parent = $this->parentSet($resource, $site);
+        if ($parent !== null) {
+            $trail[] = $parent;
+        }
+        $trail[] = ['name' => (string) $resource->displayTitle(), 'item' => $canonical];
+
         return [
             '@context'        => 'https://schema.org',
             '@type'           => 'BreadcrumbList',
-            'itemListElement' => [
-                [
+            'itemListElement' => array_map(
+                static fn (int $index, array $step): array => [
                     '@type'    => 'ListItem',
-                    'position' => 1,
-                    'name'     => $site->title(),
-                    'item'     => $this->homeUrl($view, $site),
+                    'position' => $index + 1,
+                    'name'     => $step['name'],
+                    'item'     => $step['item'],
                 ],
-                [
-                    '@type'    => 'ListItem',
-                    'position' => 2,
-                    'name'     => (string) $resource->displayTitle(),
-                    'item'     => $canonical,
-                ],
-            ],
+                array_keys($trail),
+                $trail
+            ),
         ];
+    }
+
+    /**
+     * The item's first public item set.
+     *
+     * @return array{name:string,item:string}|null
+     */
+    private function parentSet(AbstractResourceEntityRepresentation $resource, SiteRepresentation $site): ?array
+    {
+        if (!$resource instanceof ItemRepresentation) {
+            return null;
+        }
+        foreach ($resource->itemSets() as $itemSet) {
+            $url = $itemSet->isPublic() ? ResourceUrl::forSite($itemSet, $site->slug()) : null;
+            if ($url !== null) {
+                return ['name' => (string) $itemSet->displayTitle(), 'item' => $url];
+            }
+        }
+        return null;
     }
 
     /** @return array<mixed> */
@@ -609,7 +641,9 @@ class StructuredData
         string $type,
         ?string $linkedOnly = null
     ): array {
-        $out = [];
+        // Keyed by URL, so two people of one name stay two, in the order the
+        // record gives them; a literal repeating a linked name is dropped.
+        $out = $linkedNames = [];
         foreach ($terms as $term) {
             foreach ($resource->value($term, ['all' => true]) as $value) {
                 if (!$value instanceof ValueRepresentation) {
@@ -630,14 +664,13 @@ class StructuredData
                     if ($url !== null) {
                         $node['url'] = $url;
                     }
-                    $out[$node['name']] = $node;
+                    $out[$url ?? 'name:' . $label] = $node;
+                    $linkedNames['name:' . $label] = $url !== null;
                 } else {
-                    $name = $label;
-                    if ($name !== '') {
-                        $out[$name] = ['@type' => $type, 'name' => $name];
-                    }
+                    $out['name:' . $label] ??= ['@type' => $type, 'name' => $label];
                 }
             }
+            $out = array_diff_key($out, array_filter($linkedNames));
             if ($out) {
                 break; // first populated term wins
             }
@@ -706,14 +739,10 @@ class StructuredData
             return null;
         }
         $linked = $value->valueResource();
-        if ($linked) {
-            return [
-                'name' => (string) $linked->displayTitle(),
-                'url'  => ResourceUrl::forSite($linked, $site->slug()),
-            ];
-        }
-        $name = trim(strip_tags((string) $value));
-        return $name !== '' ? ['name' => $name, 'url' => null] : null;
+        return [
+            'name' => (string) MetadataValue::text($value),
+            'url'  => $linked ? ResourceUrl::forSite($linked, $site->slug()) : null,
+        ];
     }
 
     /**
@@ -731,7 +760,9 @@ class StructuredData
         if (count($parts) !== 2 || !is_numeric($parts[0]) || !is_numeric($parts[1])) {
             return null;
         }
-        return [(float) $parts[0], (float) $parts[1]];
+        [$latitude, $longitude] = [(float) $parts[0], (float) $parts[1]];
+        // Swapped or mistyped values name no place, and invalidate the node.
+        return abs($latitude) <= 90 && abs($longitude) <= 180 ? [$latitude, $longitude] : null;
     }
 
     /**
@@ -763,9 +794,18 @@ class StructuredData
         return array_values($out);
     }
 
+    /**
+     * The site's home at the URL that answers: its home page's own, which the
+     * bare site URL only redirects to, else the site URL as the router builds
+     * it (a trailing slash matches no route).
+     */
     private function homeUrl(PhpRenderer $view, SiteRepresentation $site): string
     {
-        $url = $view->url('site', ['site-slug' => $site->slug()], ['force_canonical' => true]);
-        return rtrim(UrlPolicy::publicUrl($url), '/') . '/';
+        $homepage = $site->homepage();
+        $url = $homepage !== null && $homepage->isPublic() ? ResourceUrl::forSite($homepage, $site->slug()) : null;
+        return $url ?? rtrim(
+            UrlPolicy::publicUrl($view->url('site', ['site-slug' => $site->slug()], ['force_canonical' => true])),
+            '/'
+        );
     }
 }

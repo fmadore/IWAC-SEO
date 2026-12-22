@@ -10,14 +10,14 @@ namespace IwacSeo\Router;
  * `site/resource-id` among the site's children, and Laminas tries children of
  * equal priority last-declared first.
  */
-class ItemSetRoute extends IdentifierSegment
+final class ItemSetRoute extends IdentifierSegment
 {
     protected function idParam(): string
     {
         return 'item-set-id';
     }
 
-    protected function kind(array $params): ?string
+    protected function kind(array $params): string
     {
         return IwacIdentifier::ITEM_SETS;
     }

@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The hreflang workflow dispatches this for the pull request it opens: GitHub
+  # starts no `pull_request` run for one opened with the workflow's own token.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -119,11 +122,11 @@ jobs:
         run: composer lint
 
       # PHPStan analyses against the real Omeka tree (phpstan.neon.dist).
-      - name: Download and verify Omeka S 4.2.1
+      - name: Download and verify Omeka S 4.3.0
         if: ${{ !cancelled() }}
         run: .github/scripts/fetch-omeka.sh
 
-      - name: Static analysis (PHPStan level 6, against Omeka S 4.2.1)
+      - name: Static analysis (PHPStan level 6, against Omeka S 4.3.0)
         if: ${{ !cancelled() }}
         env:
           OMEKA_PATH: ${{ github.workspace }}/.integration/omeka-s
@@ -153,14 +156,20 @@ jobs:
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    name: Omeka S 4.2.1 / PHP 8.5
+    strategy:
+      fail-fast: false
+      # Both ends of module.ini's omeka_version_constraint. They ship different
+      # Laminas releases, and 4.3's marks classes final that 4.2's does not.
+      matrix:
+        omeka: ['4.2.1', '4.3.0']
+    name: Omeka S ${{ matrix.omeka }} / PHP 8.5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The release zip, vendor/ included, checked against its SHA-256 before
       # anything in it runs — as IWAC-theme and IwacSearch do.
-      - name: Download and verify Omeka S 4.2.1
-        run: .github/scripts/fetch-omeka.sh
+      - name: Download and verify Omeka S ${{ matrix.omeka }}
+        run: .github/scripts/fetch-omeka.sh ${{ matrix.omeka }}
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:

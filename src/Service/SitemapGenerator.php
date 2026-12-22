@@ -122,7 +122,7 @@ class SitemapGenerator
                     $emitted[$homepageId] = true;
                 } elseif ($homepageId === null) {
                     $urls[] = [
-                        'loc'        => $siteUrl . '/',
+                        'loc'        => $siteUrl,
                         'changefreq' => $this->changefreq('home'),
                         'priority'   => $this->priority('home'),
                     ];

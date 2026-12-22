@@ -31,10 +31,10 @@ It is self-contained, with no third-party runtime Composer dependencies or theme
 | **Citation metadata (Zotero)** | Highwire Press `citation_*` + Dublin Core `DC.*` `<meta>` tags so the **Zotero Connector**, Google Scholar, Mendeley and other reference managers capture each item as a properly-typed reference (newspaper article, magazine issue, journal article, book, chapter, thesis, report, blog post …), written from the same citation record as the "How to cite" panel. |
 | **FAIR Signposting** | Item, media and item-set pages point machines at what to cite (`cite-as`), the record's citation downloads and Zotero RDF (`describedby`), its schema.org type, authors, licence, files and collections — as `<link>` elements and as an HTTP `Link` header. See [FAIR Signposting](#fair-signposting). |
 | **unAPI (Zotero RDF)** | Primary-source items also advertise a `/unapi` endpoint serving **Zotero RDF**. Zotero prefers unAPI over the meta tags, so it imports a fuller record — the call number (*Cote*) from the `iwac-` identifier, single-field institutional creators, and Sujet + Couverture spatiale as tags. |
-| **Page citation tools** | A **"How to cite this page"** page block for static pages (online exhibits): the same panel and downloads (`/cite/page/{id}/{format}`), cited as a web page, with author, title and date set in the static-page table. See [Static-page citations](#static-page-citations--how-to-cite-this-page). |
+| **Page citation tools** | A **"How to cite this page"** page block for static pages (online exhibits): the same panel and downloads (`/cite/page/{id}/{format}`), cited as a web page, with author, title and date set on the static-page screen. See [Static-page citations](#static-page-citations--how-to-cite-this-page). |
 | **Item-page citation tools** | A **"How to cite"** resource page block — a formatted **Chicago / APA / MLA** reference (switchable, copy-to-clipboard) plus **BibTeX / RIS / CSL-JSON** downloads at `/cite/{id}/{format}` (cacheable: ETag, Last-Modified, 304) and the Zotero-RDF link for eligible kinds. Placed via the theme's *Configure resource pages* screen; the theme renders the UI (its `common/citation` partial) via the `iwacCitation` view helper, and this module owns the data. Replaces the BulkExport block for single-item exports. |
 | **og:image** | The large thumbnail of the item's primary media (the page scan / cover); falls back to a site-wide default share image. With it, `og:image:alt` / `twitter:image:alt` — the picture's own alt text as Omeka resolves it, else the record's title (the default image is described as itself or as the site, never as the record) — and `og:image:width` / `og:image:height` when the file sits in Omeka's local store, read from its header so a card can be laid out before the image loads. |
-| **XML sitemap** | `/sitemap.xml` index → `/sitemap-pages.xml`, `/sitemap-item-sets.xml`, `/sitemap-items-{n}.xml` (5,000 items per file by default). Public resources only, with `<lastmod>`, `<changefreq>`, `<priority>`. Cached. |
+| **XML sitemap** | `/sitemap.xml` index → `/sitemap-pages.xml` (and `/sitemap-pages-{site}.xml`), `/sitemap-item-sets.xml`, `/sitemap-items-{n}.xml` (5,000 items per file by default). Public resources only, with `<lastmod>`, `<changefreq>`, `<priority>`. Cached. |
 | **robots.txt** | `/robots.txt` disallowing `/admin`, the query variants of the search and browse pages (facets, filters, sorts — clean pagination stays crawlable; `iwac_seo.robots`), and pointing crawlers at the sitemap. The staging switch uses page-level `noindex`, which crawlers can fetch. |
 | **llms.txt** | `/llms.txt` ([llmstxt.org](https://llmstxt.org/)): a short Markdown guide for AI agents — what the collection is, how to read it (French material, uneven coverage, withheld full text, AI-generated fields), and links to the MCP server, the Omeka API, IIIF, the citation exports and the Hugging Face dataset. The words are instance data (`iwac_seo.llms`); the sitemap link is dropped while the sitemap is off. 404 when unconfigured. |
 | **Google Search Console** | Paste the verification snippet in the module config; the `<meta name="google-site-verification">` tag is injected site-wide. |
@@ -108,7 +108,7 @@ on install.
 |---|---|
 | **Google Search Console verification** | Paste the whole `<meta name="google-site-verification" …>` tag (or just the token). Injected on every public page. Then add the property at [search.google.com/search-console](https://search.google.com/search-console) and submit `/sitemap.xml`. |
 | **Bing Webmaster verification** | Same, for the `msvalidate.01` tag. |
-| **Default meta description** | Used on pages without their own description (home, browse, search). |
+| **Default meta description** | Used on pages with nothing better: home, browse and search pages, and static pages with neither a description nor text. |
 | **Default social share image** | `og:image` fallback (≈1200×630). Used when a page or an item with no media is shared. |
 | **Twitter / X @handle** | Emitted as `twitter:site`. |
 | **Discourage indexing (whole site)** | Staging switch: every page becomes `noindex,nofollow` while robots.txt permits reading that directive. **Off in production.** |
@@ -125,9 +125,14 @@ on install.
 
 **Admin → SEO → Static pages** lists every site page with editable **meta title**, **meta
 description**, **share image** (picked with Omeka's asset selector) and **indexing**
-(default / index / noindex). Blank
-fields fall back to the page's own title and the site-wide defaults. Resource pages are not
-listed — their SEO is automatic.
+(default / index / noindex). A blank
+field shows what is used instead: the page's own title, its opening text (the site-wide default
+for a page without prose), the default share image. Resource pages are not listed — their SEO is
+automatic. The list can be filtered by title, path or a missing description.
+
+Nothing typed is lost when a save fails. An expired form token, a citation date that is not
+`YYYY`, `YYYY-MM` or `YYYY-MM-DD`, or another editor's save in the meantime brings the form back
+as submitted, naming the pages concerned; saving again then goes through.
 
 Because IWAC publishes the collection as two Omeka sites (`afrique_ouest`/fr and
 `westafrica`/en), the screen opens on the default site and a **Site** selector at the top
@@ -135,18 +140,19 @@ switches between them — overrides are stored per site, so the English pages
 (`home`, `about`, …) are edited on the `westafrica` site and the French ones on
 `afrique_ouest`.
 
-The same table carries each page's **citation** fields — authors, title and date — read by the
+The same screen carries each page's **citation** fields — authors, title and date — read by the
 "How to cite this page" block; see [Static-page citations](#static-page-citations--how-to-cite-this-page).
 
 ### Admin dashboard
 
-**Admin → SEO** shows what is configured, the sitemap/robots URLs with public-resource counts,
-a **bilingual (hreflang) coverage** report, and a **Regenerate** button that clears the sitemap
-cache so it rebuilds on the next request. The coverage report separates the two ways a page can
+**Admin → SEO** shows what is configured, the IndexNow queue (with a **Send the failed URLs
+again** button when there are any), the sitemap/robots URLs with public-resource counts, a
+**Clear the sitemap cache** button, a **citation preview** for any item ID in both languages, and
+a **bilingual (hreflang) coverage** report. The coverage report separates the two ways a page can
 be wrong about its translations: **broken alternate links** — a `page_pairs` row naming a
 counterpart that is not a public page, so the alternate 404s — and **pages with no pair**, which
-simply emit none. Broken is listed first because it is the worse of the two. It also warns when the stored IndexNow key cannot match the `/{key}.txt`
-route (non-hex) and would fail verification. Under **IWAC identifiers** it reports whether
+simply emit none. Broken is listed first because it is the worse of the two. IndexNow is shown as sending nothing while its key is missing
+or cannot match the `/{key}.txt` route (non-hex). Under **IWAC identifiers** it reports whether
 identifier URLs are on, how many public items and item sets have no `iwac-` identifier (their
 URLs stay numeric), and every identifier carried by more than one record, with a link to each —
 only the lowest id is reached at the identifier URL.
@@ -165,11 +171,13 @@ The head signals are written into Omeka's request-global head placeholder helper
   canonical from the resource's site URL, `og:image` from the primary media, JSON-LD
   from the resource class, and the [Signposting](#fair-signposting) links.
 * **Static pages** (`view.show.after` on the Page controller): the editor's per-page
-  overrides, else defaults; `WebSite` JSON-LD on the home page.
+  overrides, else the page's opening text (`PageExcerpt`), else defaults — the home page takes
+  the site-wide default description before its text; `WebSite` JSON-LD on the home page.
 * **Browse/search pages** (`view.browse.after`): self-referential canonical and optional
   `noindex` on filtered variants; tracking parameters are removed and pagination remains indexable.
-  An item set's own page (`/item-set/{id}`, which Omeka renders as a browse of its items) is
-  signposted as the set, on its clean URL only.
+  An item set's own page (`/item-set/{id}`, which Omeka renders as a browse of its items)
+  carries the set's own title, description, picture, `Collection` JSON-LD, breadcrumb and
+  Signposting, on its clean URL only.
 * **Every page** (`view.layout`): site-wide constants (`og:site_name`, `og:locale`,
   `twitter:card`, verification tags) and gap-fills for anything not already set. Resource
   values always win because the resource listeners run before the layout listener. The
@@ -180,7 +188,8 @@ owns, page 2 of a listing is a real page in a series, so its canonical is **self
 and `noindex` is what keeps a filtered variant out of the index. A route no phase-1 listener
 claimed — the IwacSearch `/search` app, any other module's controller — gets the same
 treatment from the layout gap-fill: a self-referential canonical that keeps the query, minus
-tracking parameters (`utm_*`, `gclid`, `fbclid`, `msclkid`) and a redundant `page=1`, and
+tracking parameters (`utm_*`, `mtm_*`, `gclid`, `fbclid`, `srsltid` and the other click
+identifiers in `UrlPolicy`) and a redundant `page=1`, and
 `noindex, follow` on any variant still carrying a query. `og:url` mirrors whichever canonical
 was written, so a share never disagrees with it.
 
@@ -721,17 +730,18 @@ IwacSeo/
 │   │   ├── SitemapController.php     # /sitemap*.xml, /robots.txt, /llms.txt, /{key}.txt
 │   │   ├── UnapiController.php       # /unapi -> Zotero RDF
 │   │   ├── CitationController.php    # /cite/{id}/{format}, /cite/page/{id}/{format} -> BibTeX/RIS/CSL-JSON
-│   │   ├── Admin/SeoController.php   # dashboard + static-page table
+│   │   ├── Admin/SeoController.php   # dashboard + static-page form
 │   │   └── Concern/SendsResponses.php  # shared XML/text/file response plumbing, cache validators
 │   ├── Form/{ConfigForm,PageSeoForm}.php
 │   ├── Job/PingSearchEngines.php
-│   ├── Router/                       # public URLs: SiteRoute, ResourceIdRoute, ItemSetRoute,
-│   │                                 #   CanonicalRedirect, PublicUrls (policy), RecordUrl, IwacIdentifier
+│   ├── Router/                       # public URLs: SiteRoute, ResourceIdRoute, ItemSetRoute (over
+│   │                                 #   WrappedSegment, a Laminas Segment), CanonicalRedirect, PublicUrls (policy), RecordUrl, IwacIdentifier
 │   ├── View/Helper/Citation.php      # iwacCitation() -> "How to cite" view-model
 │   ├── Site/ResourcePageBlockLayout/Citation.php  # "How to cite" resource page block
 │   ├── Site/BlockLayout/PageCitation.php          # "How to cite this page" page block
 │   └── Service/
 │       ├── HeadMetadata.php          # decides every <head> SEO signal
+│       ├── PageExcerpt.php           # a static page's opening text, its fallback description
 │       ├── HeadWriter.php            # writes them; tracks what the request has set
 │       ├── ImageDimensions.php       # share-image pixel size from the local file store
 │       ├── StructuredData.php        # schema.org JSON-LD (by resource class)
@@ -752,6 +762,8 @@ IwacSeo/
 │       ├── SitemapGenerator.php      # which URLs go in which sitemap
 │       ├── Sitemap/                  # SitemapRepository, UrlsetWriter, XmlCache, SitemapDocument
 │       ├── PageSeoStore.php          # per-page overrides (site setting)
+│       ├── PageSeoInput.php          # the static-page form, read back into overrides
+│       ├── ContentChanges.php        # save/delete listeners: IndexNow queue, sitemap cache
 │       ├── PingQueue.php             # IndexNow dispatch policy: enabled, throttle, batch size
 │       ├── PingRepository.php        # the durable outbox (PingOutboxInterface)
 │       ├── Pinger.php                # IndexNow submit; returns the HTTP status
@@ -766,7 +778,7 @@ IwacSeo/
 │       ├── ResourceUrl.php, ViewLocale.php, MonthNames.php, Text.php  # small shared helpers
 │       └── *Factory.php
 ├── view/iwac-seo/admin/seo/{dashboard,pages}.phtml
-├── asset/css/admin.css
+├── asset/{css/admin.css,js/admin.js}
 ├── language/                        # template.pot + fr.po/fr.mo
 └── tests/                           # unit + real-Omeka integration suites
 ```
@@ -776,7 +788,8 @@ IwacSeo/
 ## Verifying a deployment
 
 1. `curl -s https://islam.zmo.de/sitemap.xml | head` → a `<sitemapindex>`; the child sitemaps
-   list `<url>` entries with `<lastmod>`.
+   list `<url>` entries with `<lastmod>`, and `/sitemap-items-1.xml` and `/sitemap-items-2.xml`
+   list different items.
 2. `curl -s https://islam.zmo.de/robots.txt` → `Disallow: /admin/`, the `/s/*/search?`-style query rules and a `Sitemap:` line;
    `curl -s https://islam.zmo.de/llms.txt` → `# Islam West Africa Collection (IWAC)` and absolute links to `/mcp`, `/api/items` and the dataset.
 3. View-source an item page (`/s/afrique_ouest/item/2231`): confirm `<title>`, `description`,
@@ -830,7 +843,7 @@ formatter, the BibTeX/RIS/CSL-JSON serialisers, hreflang resolution and the text
 utilities, plus sitemap policy and IWAC's instance-configuration contracts. GitHub Actions
 (`.github/workflows/ci.yml`) runs syntax checks and PHPUnit on PHP 8.4 and 8.5, then checks
 Composer metadata, translations, PSR-12 and PHPStan at the declared PHP 8.4 floor. A
-separate PHP 8.5 job installs Omeka S 4.2.1 and exercises `CitationMeta`, `ZoteroRdf`,
+separate PHP 8.5 job installs Omeka S 4.2.1 and 4.3.0 and exercises `CitationMeta`, `ZoteroRdf`,
 `HeadMetadata`, the service/controller managers and public routes against the real Omeka
 and Laminas classes. It intentionally does not add framework dependencies to this module
 or expand the narrow unit-test shims.

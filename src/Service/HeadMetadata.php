@@ -71,7 +71,8 @@ class HeadMetadata
         SiteRepresentation $site
     ): ?string {
         $title = (string) $resource->displayTitle();
-        $description = $this->resourceDescription($resource, $site, ViewLocale::forCitation($view));
+        $locale = ViewLocale::forCitation($view);
+        $description = $this->resourceDescription($resource, $site, $locale);
         $canonical = ResourceUrl::forSite($resource, $site->slug());
         $thumbnail = $this->resourceThumbnail($view, $resource);
 
@@ -96,23 +97,7 @@ class HeadMetadata
         }
         $this->head->mark('og:title');
 
-        if ($this->jsonLdEnabled()) {
-            $data = $this->structuredData->forResource(
-                $resource,
-                $site,
-                $canonical,
-                $thumbnail['url'] ?? null,
-                $thumbnail['url'] ?? null,
-                ViewLocale::forCitation($view)
-            );
-            if ($data !== null) {
-                $this->head->jsonLd($view, $data);
-            }
-            $breadcrumb = $this->structuredData->breadcrumb($view, $resource, $site, $canonical);
-            if ($breadcrumb !== null) {
-                $this->head->jsonLd($view, $breadcrumb);
-            }
-        }
+        $this->resourceJsonLd($view, $resource, $site, $canonical, $thumbnail['url'] ?? null, $locale);
 
         // Highwire Press + Dublin Core <meta> so Zotero / Google Scholar capture
         // the page as a reference.
@@ -193,7 +178,7 @@ class HeadMetadata
 
         $description = isset($overrides['description']) && $overrides['description'] !== ''
             ? $this->truncate($overrides['description'])
-            : null;
+            : $this->pageDescription($page, $isHomepage);
         if ($description !== null) {
             $this->head->description($view, $description);
         }
@@ -254,9 +239,36 @@ class HeadMetadata
         // it — on its clean URL only: a filtered or later page is noindex or a
         // series member, and an alternate must name the page's own canonical.
         if ($itemSet !== null && Text::withoutQuery($current) === $current) {
+            $this->describeItemSet($view, $itemSet, $site, $current);
             $this->signpost($view, $itemSet, $current, $site);
             $this->alternates($view, $this->hreflang->forResource($itemSet));
         }
+    }
+
+    /** An item set's title, description, picture and JSON-LD, on its own page. */
+    private function describeItemSet(
+        PhpRenderer $view,
+        ItemSetRepresentation $itemSet,
+        SiteRepresentation $site,
+        string $canonical
+    ): void {
+        $title = (string) $itemSet->displayTitle();
+        $locale = ViewLocale::forCitation($view);
+        $description = $this->resourceDescription($itemSet, $site, $locale);
+        $this->head->description($view, $description);
+        $this->head->openGraph($view, [
+            'og:type'        => 'website',
+            'og:title'       => $title,
+            'og:url'         => $canonical,
+            'og:description' => $description,
+        ]);
+        $this->head->mark('og:title');
+
+        $thumbnail = $this->resourceThumbnail($view, $itemSet);
+        if ($thumbnail !== null) {
+            $this->shareImage($view, $thumbnail['url'], $thumbnail['alt'] ?? $title);
+        }
+        $this->resourceJsonLd($view, $itemSet, $site, $canonical, $thumbnail['url'] ?? null, $locale);
     }
 
     // ─── Phase 2: site-wide constants + gap-fill (view.layout) ──────────────
@@ -351,6 +363,42 @@ class HeadMetadata
     }
 
     // ─── Helpers ────────────────────────────────────────────────────────────
+
+    /** The record's schema.org document and its breadcrumb. */
+    private function resourceJsonLd(
+        PhpRenderer $view,
+        AbstractResourceEntityRepresentation $resource,
+        SiteRepresentation $site,
+        ?string $canonical,
+        ?string $thumbnail,
+        string $locale
+    ): void {
+        if (!$this->jsonLdEnabled()) {
+            return;
+        }
+        $data = $this->structuredData->forResource($resource, $site, $canonical, $thumbnail, $thumbnail, $locale);
+        if ($data !== null) {
+            $this->head->jsonLd($view, $data);
+        }
+        $breadcrumb = $this->structuredData->breadcrumb($view, $resource, $site, $canonical);
+        if ($breadcrumb !== null) {
+            $this->head->jsonLd($view, $breadcrumb);
+        }
+    }
+
+    /**
+     * What a page without a description of its own says: its opening text. The
+     * home page stands for the site, so the site's description comes first
+     * there, and is left to the gap-fill.
+     */
+    private function pageDescription(SitePageRepresentation $page, bool $isHomepage): ?string
+    {
+        if ($isHomepage && $this->settings->text('iwac_seo_default_description') !== '') {
+            return null;
+        }
+        $excerpt = PageExcerpt::of($page);
+        return $excerpt !== null ? $this->truncate($excerpt) : null;
+    }
 
     /** Write the record's Signposting links, kept for the HTTP Link header too. */
     private function signpost(

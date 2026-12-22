@@ -157,16 +157,15 @@ final class CitationControllerTest extends TestCase
         });
 
         $sites = ['afrique_ouest' => $this->site(1, 'afrique_ouest'), 'westafrica' => $this->site(2, 'westafrica')];
-        $resolver = $this->getMockBuilder(SiteResolver::class)->disableOriginalConstructor()
-            ->onlyMethods(['publicSite', 'defaultSite'])->getMock();
+        $resolver = $this->createStub(SiteResolver::class);
         $resolver->method('publicSite')->willReturnCallback(static fn (string $slug) => $sites[$slug] ?? null);
         $resolver->method('defaultSite')->willReturn($sites['afrique_ouest']);
 
-        $siteSettings = $this->getMockBuilder(SiteSettings::class)->disableOriginalConstructor()->getMock();
+        $siteSettings = $this->createStub(SiteSettings::class);
         $siteSettings->method('get')->willReturnCallback(
             static fn (string $id, $default = null, $siteId = null) => $id === 'locale' ? [1 => 'fr', 2 => 'en_US'][$siteId] ?? $default : $default
         );
-        $settings = $this->getMockBuilder(Settings::class)->disableOriginalConstructor()->getMock();
+        $settings = $this->createStub(Settings::class);
         $settings->method('get')->willReturnCallback(static fn (string $id, $default = null) => $default);
 
         $controller = new CitationController(
@@ -203,13 +202,11 @@ final class CitationControllerTest extends TestCase
             'dcterms:identifier' => [$this->value('iwac-article-0000042')],
             'dcterms:abstract' => [$this->value('Un résumé en français.', 'fr'), $this->value('An English summary.', 'en')],
         ];
-        $class = $this->getMockBuilder(ResourceClassRepresentation::class)->disableOriginalConstructor()
-            ->onlyMethods(['id', 'label'])->getMock();
+        $class = $this->createStub(ResourceClassRepresentation::class);
         $class->method('id')->willReturn(36);
         $class->method('label')->willReturn('Article');
 
-        $item = $this->getMockBuilder(ItemRepresentation::class)->disableOriginalConstructor()
-            ->onlyMethods(['id', 'isPublic', 'value', 'media', 'resourceClass', 'siteUrl', 'modified', 'created'])->getMock();
+        $item = $this->createStub(ItemRepresentation::class);
         $item->method('id')->willReturn(42);
         $item->method('isPublic')->willReturn(true);
         $item->method('value')->willReturnCallback(
@@ -227,8 +224,7 @@ final class CitationControllerTest extends TestCase
 
     private function value(string $text, ?string $lang = null): ValueRepresentation
     {
-        $value = $this->getMockBuilder(ValueRepresentation::class)->disableOriginalConstructor()
-            ->onlyMethods(['isPublic', 'valueResource', 'value', 'uri', 'lang'])->getMock();
+        $value = $this->createStub(ValueRepresentation::class);
         $value->method('isPublic')->willReturn(true);
         $value->method('valueResource')->willReturn(null);
         $value->method('value')->willReturn($text);
@@ -239,8 +235,7 @@ final class CitationControllerTest extends TestCase
 
     private function site(int $id, string $slug): SiteRepresentation
     {
-        $site = $this->getMockBuilder(SiteRepresentation::class)->disableOriginalConstructor()
-            ->onlyMethods(['id', 'slug'])->getMock();
+        $site = $this->createStub(SiteRepresentation::class);
         $site->method('id')->willReturn($id);
         $site->method('slug')->willReturn($slug);
         return $site;

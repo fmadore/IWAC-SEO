@@ -25,7 +25,7 @@ if ($originError !== null) {
     fwrite(STDERR, $originError . "\n");
     exit(2);
 }
-$repository = new \IwacSeo\Service\PingRepository($services->get('Omeka\Connection'));
+$repository = $services->get(\IwacSeo\Service\PingRepository::class);
 if (in_array('--retry-failed', $argv, true)) {
     $repository->retryFailed();
 }

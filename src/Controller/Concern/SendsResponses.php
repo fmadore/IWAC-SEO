@@ -5,6 +5,8 @@ namespace IwacSeo\Controller\Concern;
 
 use IwacSeo\Service\HttpCache;
 use Laminas\Http\Response;
+use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
+use Omeka\Api\Representation\SitePageRepresentation;
 
 /**
  * Body-and-headers plumbing for the module's non-HTML endpoints (sitemap,
@@ -106,6 +108,17 @@ trait SendsResponses
             return $response;
         }
         return $this->respond($body, $contentType, $status, $validators + $headers);
+    }
+
+    /** When a record or page last changed, else when it was made; null when it cannot say. */
+    private static function lastChange(AbstractResourceEntityRepresentation|SitePageRepresentation $source): ?\DateTimeInterface
+    {
+        try {
+            $date = $source->modified() ?? $source->created();
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return $date instanceof \DateTimeInterface ? $date : null;
     }
 
     /** A request header's value, or null when it is absent or unreadable. */

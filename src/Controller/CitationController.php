@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace IwacSeo\Controller;
 
+use IwacSeo\Service\Citation\CitationRecord;
 use IwacSeo\Service\CitationData;
 use IwacSeo\Service\CitationExport;
 use IwacSeo\Controller\Concern\SendsResponses;
@@ -64,87 +65,71 @@ class CitationController extends AbstractActionController
 
     public function itemAction(): Response
     {
-        if (!$this->enabled()) {
-            return $this->status(404);
-        }
-
-        $id = (int) $this->params()->fromRoute('id', 0);
-        $format = (string) $this->params()->fromRoute('format', '');
-        if ($id <= 0 || !isset(CitationExport::FORMATS[$format])) {
-            return $this->status(404);
-        }
-
-        $item = $this->resolveItem($id);
+        $item = $this->requested($this->resolveItem(...));
         if ($item === null) {
             return $this->status(404);
         }
-
         $site = $this->readerSite();
-        $record = $this->citationData->build(
+        return $this->download($item, $this->citationData->build(
             $item,
             ResourceUrl::forSite($item, $site?->slug()),
             $site !== null ? $this->siteLocale($site) : null
-        );
-        if ($record === null) {
-            return $this->status(404); // authority record — not a citable work
-        }
-
-        $body = $this->citationExport->serialize($record, $format);
-        if ($body === null) {
-            return $this->status(404);
-        }
-
-        [, $contentType] = CitationExport::FORMATS[$format];
-        return $this->fileResponse(
-            $body,
-            $contentType,
-            $this->citationExport->filename($record, $format),
-            self::modified(static fn () => $item->modified() ?? $item->created())
-        );
+        ));
     }
 
     public function pageAction(): Response
     {
-        if (!$this->enabled()) {
-            return $this->status(404);
-        }
-
-        $id = (int) $this->params()->fromRoute('id', 0);
-        $format = (string) $this->params()->fromRoute('format', '');
-        if ($id <= 0 || !isset(CitationExport::FORMATS[$format])) {
-            return $this->status(404);
-        }
-
-        $page = $this->resolvePage($id);
+        $page = $this->requested($this->resolvePage(...));
         if ($page === null) {
             return $this->status(404);
         }
-
         $site = $page->site();
         $this->pageSeoStore->setSite($site->id());
-        $record = $this->pageCitationData->build(
+        // A page citation dates from the page's own change, not its site's.
+        return $this->download($page, $this->pageCitationData->build(
             $page,
             ResourceUrl::forSite($page, $site->slug()),
             $this->siteLocale($site),
             $this->pageSeoStore->get($page->id())
-        );
+        ));
+    }
 
-        $body = $this->citationExport->serialize($record, $format);
-        if ($body === null) {
+    // ─── Helpers ────────────────────────────────────────────────────────────
+
+    /**
+     * What the URL names, if citations are on and it asks for a format served.
+     *
+     * @template T of object
+     * @param callable(int):(T|null) $resolve
+     * @return T|null
+     */
+    private function requested(callable $resolve): ?object
+    {
+        $id = (int) $this->params()->fromRoute('id', 0);
+        return $this->enabled() && $id > 0 && isset(CitationExport::FORMATS[$this->format()]) ? $resolve($id) : null;
+    }
+
+    private function format(): string
+    {
+        return (string) $this->params()->fromRoute('format', '');
+    }
+
+    /** The citation as a file; 404 for an authority record, which is not a citable work. */
+    private function download(ItemRepresentation|SitePageRepresentation $source, ?CitationRecord $record): Response
+    {
+        $format = $this->format();
+        $body = $record !== null ? $this->citationExport->serialize($record, $format) : null;
+        if ($record === null || $body === null) {
             return $this->status(404);
         }
-
         [, $contentType] = CitationExport::FORMATS[$format];
-        // A page citation dates from the page's own change, not its site's.
         return $this->fileResponse(
             $body,
             $contentType,
             $this->citationExport->filename($record, $format),
-            self::modified(static fn () => $page->modified() ?? $page->created())
+            self::lastChange($source)
         );
     }
-
-    // ─── Helpers ────────────────────────────────────────────────────────────
 
     /** A public, citable page of a public site, else null. */
     private function resolvePage(int $id): ?SitePageRepresentation
@@ -209,22 +194,6 @@ class CitationController extends AbstractActionController
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'Access-Control-Allow-Origin' => '*',
         ]);
-    }
-
-    /**
-     * When the record last changed, else when it was made, for Last-Modified;
-     * null when the representation cannot say.
-     *
-     * @param callable():mixed $read
-     */
-    private static function modified(callable $read): ?\DateTimeInterface
-    {
-        try {
-            $date = $read();
-        } catch (\Throwable $e) {
-            return null;
-        }
-        return $date instanceof \DateTimeInterface ? $date : null;
     }
 
     private function status(int $code): Response

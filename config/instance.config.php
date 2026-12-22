@@ -93,6 +93,11 @@ return [
                 '/s/*/item-set?page=',
                 '/s/*/media?page=',
                 '/s/*/item-set/*?page=',
+                // A record shared with a campaign or click id: blocked, the
+                // link would count for nothing; crawled, it canonicalises.
+                '/s/*/item/*?utm_',
+                '/s/*/item/*?fbclid=',
+                '/s/*/item/*?srsltid=',
             ],
         ],
         // /llms.txt (llmstxt.org): what an AI agent on the site should know
@@ -160,11 +165,11 @@ return [
                 'Website' => [
                     [
                         'title' => 'English site',
-                        'url'   => '/s/westafrica/',
+                        'url'   => '/s/westafrica',
                     ],
                     [
                         'title' => 'French site',
-                        'url'   => '/s/afrique_ouest/',
+                        'url'   => '/s/afrique_ouest',
                     ],
                     [
                         'title' => 'Search',

@@ -88,7 +88,7 @@ class UnapiController extends AbstractActionController
         if ($rdf === null) {
             return $this->status(404);
         }
-        return $this->body($rdf, 'application/rdf+xml; charset=utf-8', 200, self::modified($item));
+        return $this->body($rdf, 'application/rdf+xml; charset=utf-8', 200, self::lastChange($item));
     }
 
     // ─── Helpers ────────────────────────────────────────────────────────────
@@ -151,17 +151,6 @@ class UnapiController extends AbstractActionController
     private function body(string $content, string $contentType, int $status = 200, ?\DateTimeInterface $modified = null): Response
     {
         return $this->respondCacheable($content, $contentType, $modified, $status);
-    }
-
-    /** When the item last changed, else when it was made, for Last-Modified. */
-    private static function modified(ItemRepresentation $item): ?\DateTimeInterface
-    {
-        try {
-            $date = $item->modified() ?? $item->created();
-        } catch (\Throwable $e) {
-            return null;
-        }
-        return $date instanceof \DateTimeInterface ? $date : null;
     }
 
     private function status(int $code): Response

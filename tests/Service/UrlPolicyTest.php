@@ -58,6 +58,26 @@ final class UrlPolicyTest extends TestCase
         self::assertTrue(UrlPolicy::isFiltered('https://example.test/items?page[]=2'));
     }
 
+    public function testParameterNamesAndRepeatedValuesAreKeptAsWritten(): void
+    {
+        // parse_str() would hand back f_country, and one country of the two.
+        $url = 'https://islam.zmo.de/afrique_ouest/recherche';
+        self::assertSame(
+            $url . '?f.country=Togo&f.country=B%C3%A9nin&q=hadj%20omra',
+            UrlPolicy::canonical($url . '?q=hadj+omra&f.country=Togo&f.country=B%C3%A9nin')
+        );
+        self::assertTrue(UrlPolicy::isFiltered($url . '?f.country=Togo'));
+    }
+
+    public function testClickIdentifiersNeitherReachTheCanonicalNorHideThePage(): void
+    {
+        $url = 'https://islam.zmo.de/afrique_ouest/item/iwac-article-0000001';
+        foreach (['srsltid=AfmB', 'mc_cid=1&mc_eid=2', 'yclid=3', '_gl=1*x&_ga=2', 'gbraid=4', 'UTM_Source=x', 'mtm_campaign=y'] as $query) {
+            self::assertSame($url, UrlPolicy::canonical($url . '?' . $query), $query);
+            self::assertFalse(UrlPolicy::isFiltered($url . '?' . $query), $query);
+        }
+    }
+
     public function testANumericQueryKeyIsKeptNotFatal(): void
     {
         // parse_str() yields int keys for these; strtolower() used to throw a
@@ -77,6 +97,8 @@ final class UrlPolicyTest extends TestCase
         try {
             self::assertSame('https://islam.zmo.de/files/large/abc.jpg', UrlPolicy::publicFileUrl('http://omeka:8080/files/large/abc.jpg'));
             self::assertSame('https://islam.zmo.de/files/original/a.pdf', UrlPolicy::publicFileUrl('/files/original/a.pdf'));
+            // Omeka's own server URL can name the public host by its old scheme.
+            self::assertSame('https://islam.zmo.de/files/b.pdf', UrlPolicy::publicFileUrl('http://islam.zmo.de/files/b.pdf'));
             // A remote file store or CDN is somebody else's host: kept.
             self::assertSame('https://cdn.example.org/files/a.jpg', UrlPolicy::publicFileUrl('https://cdn.example.org/files/a.jpg'));
             self::assertSame('//cdn.example.org/a.jpg', UrlPolicy::publicFileUrl('//cdn.example.org/a.jpg'));

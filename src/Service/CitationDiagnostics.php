@@ -28,6 +28,32 @@ final class CitationDiagnostics
         'reviewed title', // @translate
     ];
 
+    /** What an editor calls each kind of citable work; msgids, as above. */
+    private const KINDS = [
+        'newspaper' => 'Newspaper article', // @translate
+        'magazine' => 'Magazine article', // @translate
+        'periodical-issue' => 'Periodical issue', // @translate
+        'av' => 'Video recording', // @translate
+        'audio' => 'Sound recording', // @translate
+        'document' => 'Archival document', // @translate
+        'photo' => 'Photograph', // @translate
+        'article' => 'Journal article', // @translate
+        'review' => 'Book review', // @translate
+        'chapter' => 'Book chapter', // @translate
+        'book' => 'Book', // @translate
+        'thesis' => 'Thesis', // @translate
+        'report' => 'Report', // @translate
+        'communication' => 'Conference paper', // @translate
+        'post' => 'Blog post', // @translate
+        'webpage' => 'Web page', // @translate
+        'item' => 'Item', // @translate
+    ];
+
+    public static function kind(CitationKind $kind): string
+    {
+        return self::KINDS[$kind->value] ?? $kind->value;
+    }
+
     /** @return string[] */
     public static function missing(CitationRecord $record): array
     {

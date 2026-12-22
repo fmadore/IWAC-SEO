@@ -184,7 +184,7 @@ phases never depend on later ones.
   hreflang and text logic. The writer, cache, ping queue and generator policy
   now have direct tests. `ZoteroRdf::render()`, `CitationMeta`, `HeadMetadata`
   and controller wiring are now covered by a separate PHP 8.5 integration job
-  that installs Omeka S 4.2.1. The local shim remains deliberately narrow.
+  that installs Omeka S 4.2.1 and 4.3.0. The local shim remains deliberately narrow.
 - **CI polish.** Delivered after 0.7.0: cache Composer downloads between runs
   and validate `composer.json` strictly. Workflow permissions, concurrency and
   timeouts are explicit too.

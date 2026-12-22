@@ -75,6 +75,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write # to start CI on the branch, below
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -133,6 +134,16 @@ jobs:
 
           gh pr create --head "$branch" --base "${{ github.event.repository.default_branch }}" \
             --title 'Regenerate hreflang page_pairs' --body-file pr-body.md
+
+      # A push or pull request made with the workflow's own token starts no
+      # workflow; a dispatch does. The run reports on the branch's head commit,
+      # so the pull request shows it. The table itself needs no second check
+      # here: it was generated from the live site a moment ago.
+      - name: Run CI on the regenerated branch
+        if: ${{ steps.regen.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref chore/hreflang-drift
 
       # If the repository forbids Actions from opening pull requests, the diff
       # still has to reach a human rather than being silently discarded.
