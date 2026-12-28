@@ -3,7 +3,7 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
-## Unreleased
+## 1.10.0 — 2026-12-28
 
 From the December 2026 review. Checked against Omeka S 4.2.1 and 4.3.0. **After installing**, open Admin → SEO, clear the sitemap cache, resubmit `/sitemap.xml` in Search Console and Bing, and use "Send the failed URLs again" if the IndexNow queue lists failures.
 
