@@ -150,6 +150,47 @@ final class IdentifierLookupTest extends TestCase
         self::assertSame(['items' => 2, 'item_sets' => 1], $missing);
     }
 
+    /** A clash is between records: values are not what is counted. */
+    public function testOnlyAnIdentifierOnTwoRecordsIsShared(): void
+    {
+        $this->connection->executeStatement('DELETE FROM value');
+        $this->resource(300, self::ITEM, ['iwac-article-0000300']);
+        $this->resource(301, self::ITEM, ['iwac-article-0000300']);
+        // One record holding its identifier twice clashes with nothing…
+        $this->resource(302, self::ITEM, ['iwac-article-0000302', 'iwac-article-0000302']);
+        // …and is still listed once when another record does hold it.
+        $this->resource(303, self::ITEM, ['iwac-article-0000303', 'iwac-article-0000303']);
+        $this->resource(304, self::ITEM, ['iwac-article-0000303'], valuePublic: false);
+        // Shared, but not IWAC identifiers of this property.
+        $this->resource(305, self::ITEM, ['Q42']);
+        $this->resource(306, self::ITEM, ['Q42']);
+        $this->connection->insert('value', ['resource_id' => 305, 'property_id' => 11, 'value' => 'iwac-article-0000302', 'is_public' => 1]);
+
+        self::assertSame(
+            [
+                'iwac-article-0000300' => [['id' => 300, 'type' => 'items'], ['id' => 301, 'type' => 'items']],
+                'iwac-article-0000303' => [['id' => 303, 'type' => 'items'], ['id' => 304, 'type' => 'items']],
+            ],
+            (new IdentifierLookup($this->connection))->sharedIdentifiers()
+        );
+    }
+
+    /**
+     * SQLite answers either form at once, so only the SQL can show this:
+     * MySQL re-runs a grouped subquery inside IN (…) for every row outside
+     * it, and the dashboard never finished loading.
+     */
+    public function testTheDashboardReportGroupsTheIdentifiersOnce(): void
+    {
+        $lookup = new IdentifierLookup($this->connection);
+        $lookup->sharedIdentifiers();
+        $lookup->publicWithoutIdentifier();
+
+        $sql = implode("\n", array_column($this->queries->queries, 'sql'));
+        self::assertStringContainsString('HAVING COUNT(DISTINCT', $sql);
+        self::assertDoesNotMatchRegularExpression('/\bIN\s*\(\s*SELECT\b/i', $sql);
+    }
+
     public function testADatabaseWithoutDctermsAnswersNothing(): void
     {
         $this->connection->executeStatement('DELETE FROM property');

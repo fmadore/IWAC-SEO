@@ -164,14 +164,17 @@ class IdentifierLookup implements IdentifierResolverInterface
         if ($property === null) {
             return [];
         }
+        // Joined as a derived table, which MySQL builds once. As `v.value IN
+        // (SELECT … GROUP BY …)` it ran the grouping again for every
+        // identifier: over an hour on IWAC's 34,000.
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT v.value, v.resource_id, r.resource_type FROM value v
-             JOIN resource r ON r.id = v.resource_id
-             WHERE v.property_id = :p AND v.value IN (
+            'SELECT v.value, v.resource_id, r.resource_type FROM (
                  SELECT d.value FROM value d
                  WHERE d.property_id = :p AND d.value LIKE :prefix
                  GROUP BY d.value HAVING COUNT(DISTINCT d.resource_id) > 1
-             )
+             ) s
+             JOIN value v ON v.value = s.value AND v.property_id = :p
+             JOIN resource r ON r.id = v.resource_id
              ORDER BY v.value, v.resource_id',
             ['p' => $property, 'prefix' => 'iwac-%']
         );
