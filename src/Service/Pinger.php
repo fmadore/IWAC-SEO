@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace IwacSeo\Service;
 
 use Laminas\Http\Client as HttpClient;
+use Laminas\Http\Response;
 
 /**
  * Submits changed URLs to IndexNow (Bing, Yandex and other participating
@@ -18,6 +19,9 @@ class Pinger
     private const ENDPOINT = 'https://api.indexnow.org/indexnow';
     private const MAX_URLS = 10000;
 
+    /** How much of an answer's text is kept, in characters. */
+    private const MAX_EXPLANATION = 500;
+
     /** The submission could not be sent: no response, or nothing valid to send. */
     public const NOT_SENT = 0;
 
@@ -27,17 +31,17 @@ class Pinger
 
     /**
      * @param string[] $urls
-     * @return int the HTTP status IndexNow answered (200/202 when accepted), or
-     *             {@see NOT_SENT} when there was nothing valid to send;
-     *             {@see PingOutcome::fromStatus()} classifies it
+     * @return PingAnswer the HTTP status IndexNow answered (200/202 when
+     *   accepted) and what its body says, or {@see NOT_SENT} when there was
+     *   nothing valid to send; {@see PingOutcome::fromStatus()} classifies it
      * @throws \Throwable a transport failure (DNS, TLS, timeout), left to the
      *   caller to log: swallowed here, it was never reported anywhere
      */
-    public function submitIndexNow(string $host, string $key, string $keyLocation, array $urls): int
+    public function submitIndexNow(string $host, string $key, string $keyLocation, array $urls): PingAnswer
     {
         $urls = array_values(array_unique(array_filter($urls)));
         if (!IndexNowKey::isValid($key) || $urls === []) {
-            return self::NOT_SENT;
+            return new PingAnswer(self::NOT_SENT);
         }
         $urls = array_slice($urls, 0, self::MAX_URLS);
 
@@ -48,7 +52,7 @@ class Pinger
             'urlList'     => $urls,
         ]);
         if ($payload === false) {
-            return self::NOT_SENT;
+            return new PingAnswer(self::NOT_SENT);
         }
 
         // Clone so per-request state never leaks into the shared client.
@@ -58,7 +62,33 @@ class Pinger
         $client->setOptions(['timeout' => 10]);
         $client->setHeaders(['Content-Type' => 'application/json; charset=utf-8']);
         $client->setRawBody($payload);
-        return (int) $client->send()->getStatusCode();
+        $response = $client->send();
+        return new PingAnswer((int) $response->getStatusCode(), self::explanation($response, $key));
+    }
+
+    /**
+     * The answer's body as one line of plain text: the status says that a
+     * submission was refused, the body why.
+     *
+     * The text comes from outside, perhaps from a proxy as an HTML page, so
+     * no markup is let through to the log. The key is removed before the text
+     * is cut, or the cut could leave half of it.
+     */
+    private static function explanation(Response $response, string $key): string
+    {
+        try {
+            $text = Text::clean($response->getBody());
+        } catch (\Throwable $e) {
+            // A body that cannot be decoded is still an answer. Thrown on, it
+            // would pass for a transport failure and the batch be sent again.
+            return '';
+        }
+        $text = preg_replace('~<(script|style)\b.*?</\1\s*>|<[a-z/!?][^>]*>?~is', ' ', $text) ?? '';
+        $text = str_ireplace($key, '[key]', $text);
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+        return mb_strlen($text) > self::MAX_EXPLANATION
+            ? mb_substr($text, 0, self::MAX_EXPLANATION - 1) . '…'
+            : $text;
     }
 
     public static function accepted(int $status): bool

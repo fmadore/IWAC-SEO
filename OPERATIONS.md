@@ -126,7 +126,8 @@ expire after ten minutes. Five failed attempts leave the URL in the dashboard's 
 count. Any other answer is a refusal that would recur on every attempt (403: the key at
 `/{key}.txt` could not be verified; 422: the URLs are not of the submitted host; 400),
 so those URLs go to the failed count at once and the job log carries a warning naming
-the status and the key location. A newer edit survives an older job's acknowledgement
+the status, IndexNow's own explanation (up to 500 characters, with the key replaced by
+`[key]`) and the key location. A newer edit survives an older job's acknowledgement
 or refusal. Bulk queues are processed in batches rather than discarded. After fixing
 the transport, key or host problem, run the same command with `--retry-failed` once, or use
 **Send the failed URLs again** on Admin → SEO.

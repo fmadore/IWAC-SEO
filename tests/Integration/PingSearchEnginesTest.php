@@ -102,9 +102,40 @@ final class PingSearchEnginesTest extends TestCase
         self::assertStringContainsString('refused 2 URL(s) for islam.zmo.de with HTTP 403', $warnings[0]);
         self::assertStringContainsString('https://islam.zmo.de/a1b2c3d4e5f60718.txt', $warnings[0]);
         self::assertStringContainsString('--retry-failed', $warnings[0]);
+        self::assertStringContainsString('Its explanation: (none)', $warnings[0], 'an empty answer is said to be one');
         // The figures travel as context too, for a log writer that keeps it.
         $extra = $this->log->events[0]['extra'];
         self::assertSame([2, 'islam.zmo.de', 403], [$extra['count'], $extra['host'], $extra['status']]);
+    }
+
+    public function testTheWarningGivesIndexNowsReasonRightAfterTheStatus(): void
+    {
+        // {host} is IndexNow's text here, not a placeholder of the message.
+        $this->adapter->setResponse(
+            "HTTP/1.1 403 Forbidden\r\n\r\n" . '{"errorCode":"UserForbiddedToAccessSite","message":"No a1b2c3d4e5f60718 at {host}"}'
+        );
+        $this->drain();
+
+        $explanation = '{"errorCode":"UserForbiddedToAccessSite","message":"No [key] at {host}"}';
+        self::assertStringContainsString(
+            'refused 2 URL(s) for islam.zmo.de with HTTP 403. Its explanation: ' . $explanation . ' — These URLs will not be resent',
+            $this->messages('WARN')[0]
+        );
+        self::assertSame($explanation, $this->log->events[0]['extra']['explanation']);
+    }
+
+    /** The status alone settles a batch: a body nobody can read changes nothing. */
+    public function testAnUndecodableAnswerIsSettledByItsStatus(): void
+    {
+        $this->adapter->setResponse("HTTP/1.1 403 Forbidden\r\nContent-Encoding: gzip\r\n\r\nnot gzip");
+        $this->drain();
+        self::assertSame(['pending' => 0, 'failed' => 2], $this->outbox->counts(), 'refused, not retried');
+        self::assertSame([], $this->messages('ERR'), 'IndexNow did answer');
+
+        $this->outbox->retryFailed();
+        $this->adapter->setResponse("HTTP/1.1 202 Accepted\r\nContent-Encoding: gzip\r\n\r\nnot gzip");
+        $this->drain();
+        self::assertSame(['pending' => 0, 'failed' => 0], $this->outbox->counts(), 'accepted, not sent again');
     }
 
     public function testAServerErrorIsRetriedNotParked(): void

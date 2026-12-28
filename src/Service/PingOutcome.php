@@ -35,7 +35,7 @@ enum PingOutcome: string
      */
     case Refused = 'refused';
 
-    /** Classify the HTTP status {@see Pinger::submitIndexNow()} returned. */
+    /** Classify the HTTP status of the {@see PingAnswer} to a submission. */
     public static function fromStatus(int $status): self
     {
         if (Pinger::accepted($status)) {
