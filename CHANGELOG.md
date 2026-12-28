@@ -3,6 +3,12 @@
 All notable changes to the IWAC SEO module. Versions follow
 [semantic versioning](https://semver.org/); dates are ISO 8601.
 
+## Unreleased
+
+### Fixed
+
+- **Admin → SEO did not load.** The report on identifiers carried by more than one record ran its grouping again for every identifier, over an hour on MySQL, so the page ended in a timeout while the query went on running in the database. The grouping now runs once, and the report takes about a second.
+
 ## 1.10.0 — 2026-12-28
 
 From the December 2026 review. Checked against Omeka S 4.2.1 and 4.3.0. **After installing**, open Admin → SEO, clear the sitemap cache, resubmit `/sitemap.xml` in Search Console and Bing, and use "Send the failed URLs again" if the IndexNow queue lists failures.
