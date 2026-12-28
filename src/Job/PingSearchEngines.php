@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace IwacSeo\Job;
 
 use IwacSeo\Service\IndexNowKey;
+use IwacSeo\Service\PingAnswer;
 use IwacSeo\Service\Pinger;
 use IwacSeo\Service\PingOutcome;
 use IwacSeo\Service\PingQueue;
@@ -53,22 +54,22 @@ class PingSearchEngines extends AbstractJob
             $keyLocation = $origin . '/' . $key . '.txt';
             $context = ['count' => count($rows), 'host' => $host];
             try {
-                $status = $services->get(Pinger::class)->submitIndexNow(
+                $answer = $services->get(Pinger::class)->submitIndexNow(
                     $host,
                     $key,
                     $keyLocation,
                     array_column($rows, 'url')
                 );
             } catch (\Throwable $error) {
-                $status = Pinger::NOT_SENT;
+                $answer = new PingAnswer(Pinger::NOT_SENT);
                 $logger->err(
                     'IwacSeo: IndexNow transport failed for {host}: {error}',
                     $context + ['exception' => $error, 'error' => $error->getMessage()]
                 );
             }
-            $outcome = PingOutcome::fromStatus($status);
+            $outcome = PingOutcome::fromStatus($answer->status);
             $queue->finish($rows, $outcome);
-            $context['status'] = $status;
+            $context['status'] = $answer->status;
             match ($outcome) {
                 PingOutcome::Accepted => $logger->info(
                     'IwacSeo: IndexNow accepted {count} URL(s) for {host} (HTTP {status}).',
@@ -78,9 +79,14 @@ class PingSearchEngines extends AbstractJob
                     'IwacSeo: IndexNow submission of {count} URL(s) for {host} failed (HTTP {status}, 0 = no response); they will be retried with backoff.',
                     $context
                 ),
+                // The explanation comes early: the Log module's list shows
+                // only the start of a long message.
                 PingOutcome::Refused => $logger->warn(
-                    'IwacSeo: IndexNow refused {count} URL(s) for {host} with HTTP {status}. They will not be resent: check that the key is valid and served at {keyLocation}, and that the URLs belong to {host}; then re-queue them with scripts/drain-indexnow.php --retry-failed.',
-                    $context + ['keyLocation' => $keyLocation]
+                    'IwacSeo: IndexNow refused {count} URL(s) for {host} with HTTP {status}. Its explanation: {explanation} — These URLs will not be resent: check that the key is valid and served at {keyLocation}, and that the URLs belong to {host}; then re-queue them with scripts/drain-indexnow.php --retry-failed.',
+                    $context + [
+                        'explanation' => $answer->explanation !== '' ? $answer->explanation : '(none)',
+                        'keyLocation' => $keyLocation,
+                    ]
                 ),
             };
         }

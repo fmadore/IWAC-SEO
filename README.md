@@ -766,7 +766,8 @@ IwacSeo/
 │       ├── ContentChanges.php        # save/delete listeners: IndexNow queue, sitemap cache
 │       ├── PingQueue.php             # IndexNow dispatch policy: enabled, throttle, batch size
 │       ├── PingRepository.php        # the durable outbox (PingOutboxInterface)
-│       ├── Pinger.php                # IndexNow submit; returns the HTTP status
+│       ├── Pinger.php                # IndexNow submit
+│       ├── PingAnswer.php            # what IndexNow answered: the status, and its explanation for the log
 │       ├── PingOutcome.php           # accepted / retry / refused, from that status
 │       ├── IndexNowKey.php           # the one definition of a well-formed key
 │       ├── IdentifierLookup.php      # IWAC identifier <-> resource id, from the value table
